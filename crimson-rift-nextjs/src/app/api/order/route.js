@@ -1,0 +1,107 @@
+import { NextResponse } from 'next/server';
+import {
+  CATALOG_BY_ID,
+  MOBILE_METHODS,
+  VALID_PAYMENTS,
+  buildCommands,
+  cleanText,
+  generateId,
+  isValidMcUsername,
+  isValidPhone,
+  sendDiscordEmbed
+} from '@/lib/catalog';
+
+export async function POST(request) {
+  try {
+    const body = await request.json().catch(() => ({}));
+
+    if (body.website) {
+      return NextResponse.json({ ok: true, orderId: 'CR-IGNORED', status: 'pending_review' });
+    }
+
+    const username = cleanText(body.username, 16);
+    const paymentMethod = cleanText(body.paymentMethod, 20).toLowerCase();
+    const senderNumber = cleanText(body.senderNumber, 20);
+    const trxId = cleanText(body.trxId, 40).toUpperCase();
+    const currency = body.currency === 'USD' ? 'USD' : 'BDT';
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+
+    if (!isValidMcUsername(username)) {
+      return NextResponse.json({ ok: false, error: 'Enter a valid Minecraft username (3-16 chars).' }, { status: 400 });
+    }
+    if (!VALID_PAYMENTS.has(paymentMethod)) {
+      return NextResponse.json({ ok: false, error: 'Invalid payment method.' }, { status: 400 });
+    }
+    if (MOBILE_METHODS.has(paymentMethod)) {
+      if (!isValidPhone(senderNumber)) {
+        return NextResponse.json({ ok: false, error: 'Enter a valid 11-digit mobile number.' }, { status: 400 });
+      }
+      if (trxId.length < 6) {
+        return NextResponse.json({ ok: false, error: 'Enter a valid Transaction ID (TrxID).' }, { status: 400 });
+      }
+    }
+    if (rawItems.length === 0 || rawItems.length > 20) {
+      return NextResponse.json({ ok: false, error: 'Cart must contain 1 to 20 items.' }, { status: 400 });
+    }
+
+    const lineItems = [];
+    let totalBdt = 0;
+    let totalUsd = 0;
+
+    for (const entry of rawItems) {
+      const product = CATALOG_BY_ID[cleanText(entry?.id, 30)];
+      const qty = Math.floor(Number(entry?.qty));
+      if (!product || !Number.isFinite(qty) || qty < 1 || qty > 25) {
+        return NextResponse.json({ ok: false, error: 'Invalid item or quantity in cart.' }, { status: 400 });
+      }
+      lineItems.push({ ...product, qty });
+      totalBdt += product.priceBdt * qty;
+      totalUsd += product.priceUsd * qty;
+    }
+
+    totalUsd = Math.round(totalUsd * 100) / 100;
+    const orderId = generateId('CR');
+    const commands = buildCommands(username, lineItems);
+    const itemsText = lineItems.map((i) => `• ${i.qty}× ${i.name}`).join('\n');
+    const priceLabel = currency === 'BDT' ? `৳${totalBdt} ($${totalUsd.toFixed(2)})` : `$${totalUsd.toFixed(2)} (৳${totalBdt})`;
+
+    const embed = {
+      title: `🛒 New Store Order — ${orderId}`,
+      color: 0xe11d48,
+      fields: [
+        { name: 'Player Username', value: `\`${username}\``, inline: true },
+        { name: 'Payment Method', value: paymentMethod.toUpperCase(), inline: true },
+        { name: 'Total Amount', value: priceLabel, inline: true },
+        { name: 'Items Ordered', value: itemsText, inline: false },
+        ...(MOBILE_METHODS.has(paymentMethod)
+          ? [
+              { name: 'Sender Number', value: `\`${senderNumber}\``, inline: true },
+              { name: 'TrxID', value: `\`${trxId}\``, inline: true }
+            ]
+          : []),
+        {
+          name: 'Ready-to-Run Console Commands',
+          value: `\`\`\`\n${commands.join('\n')}\n\`\`\``,
+          inline: false
+        }
+      ],
+      footer: { text: 'Crimson Rift Next.js Store • Verify payment before running commands' },
+      timestamp: new Date().toISOString()
+    };
+
+    const webhookSent = await sendDiscordEmbed(process.env.DISCORD_ORDER_WEBHOOK_URL, embed);
+
+    return NextResponse.json({
+      ok: true,
+      orderId,
+      totalBdt,
+      totalUsd,
+      currency,
+      status: 'pending_review',
+      webhookSent
+    });
+  } catch (err) {
+    console.error('Order API error:', err);
+    return NextResponse.json({ ok: false, error: 'Failed to submit order. Please try again.' }, { status: 500 });
+  }
+}
