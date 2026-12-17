@@ -1,4 +1,5 @@
 import './globals.css';
+import LiveSupportWidget from '@/components/LiveSupportWidget';
 
 export const metadata = {
   title: 'Crimson Rift — Ranks, Store & Updates',
@@ -10,6 +11,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className="min-h-screen flex flex-col overflow-x-hidden antialiased">
         {children}
+        <LiveSupportWidget />
       </body>
     </html>
   );
