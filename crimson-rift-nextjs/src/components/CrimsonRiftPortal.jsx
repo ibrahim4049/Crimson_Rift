@@ -4,7 +4,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
+  CheckCircle2,
   ChevronRight,
+  ExternalLink,
+  Gift,
   Copy,
   Crown,
   Flame,
@@ -34,6 +37,42 @@ import {
 } from '@/lib/catalog';
 
 const STORAGE_KEY = 'crimson_rift_next_v1';
+
+// Replace these URLs with your real server listing links
+const VOTE_SITES = [
+  {
+    id: 'vote_mp',
+    name: 'Minecraft-MP',
+    cooldown: 'Every 24h',
+    reward: 'Daily Vote Reward',
+    color: '#e11d48',
+    url: 'https://minecraft-mp.com/'
+  },
+  {
+    id: 'vote_topg',
+    name: 'TopG',
+    cooldown: 'Every 12h',
+    reward: 'Daily Vote Reward',
+    color: '#ff6b35',
+    url: 'https://topg.org/minecraft-servers/'
+  },
+  {
+    id: 'vote_pmc',
+    name: 'Planet Minecraft',
+    cooldown: 'Every 24h',
+    reward: 'Daily Vote Reward',
+    color: '#10b981',
+    url: 'https://www.planetminecraft.com/servers/'
+  },
+  {
+    id: 'vote_mcs',
+    name: 'MinecraftServers.org',
+    cooldown: 'Every 24h',
+    reward: 'Daily Vote Reward',
+    color: '#0284c7',
+    url: 'https://minecraftservers.org/'
+  }
+];
 
 export default function CrimsonRiftPortal() {
   const [route, setRoute] = useState('home');
@@ -73,6 +112,10 @@ export default function CrimsonRiftPortal() {
   const [tkMessage, setTkMessage] = useState('');
   const [submittingTicket, setSubmittingTicket] = useState(false);
 
+  // Vote tracker state
+  const [voteUser, setVoteUser] = useState('');
+  const [votedToday, setVotedToday] = useState({});
+
   const showToast = (msg) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg((curr) => (curr === msg ? '' : curr)), 2800);
@@ -86,6 +129,11 @@ export default function CrimsonRiftPortal() {
         if (Array.isArray(d.cart)) setCart(d.cart);
         if (Array.isArray(d.orders)) setOrders(d.orders);
         if (Array.isArray(d.tickets)) setTickets(d.tickets);
+        if (typeof d.voteUser === 'string') setVoteUser(d.voteUser);
+        const today = new Date().toISOString().slice(0, 10);
+        if (d.votedDate === today && d.votedToday && typeof d.votedToday === 'object') {
+          setVotedToday(d.votedToday);
+        }
       }
     } catch {}
 
@@ -109,9 +157,10 @@ export default function CrimsonRiftPortal() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, orders, tickets }));
+      const today = new Date().toISOString().slice(0, 10);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, orders, tickets, voteUser, votedToday, votedDate: today }));
     } catch {}
-  }, [cart, orders, tickets]);
+  }, [cart, orders, tickets, voteUser, votedToday]);
 
   const formatPrice = (item) =>
     currency === 'BDT' ? `৳${item.priceBdt}` : `$${item.priceUsd.toFixed(2)}`;
@@ -251,6 +300,7 @@ export default function CrimsonRiftPortal() {
     { id: 'home', label: 'Home' },
     { id: 'store', label: 'Ranks & Store' },
     { id: 'updates', label: 'Updates' },
+    { id: 'vote', label: 'Vote' },
     { id: 'support', label: 'Support' },
     { id: 'orders', label: 'Orders' }
   ];
@@ -810,6 +860,143 @@ export default function CrimsonRiftPortal() {
           </div>
         )}
 
+        {route === 'vote' && (() => {
+          const votedCount = VOTE_SITES.filter((s) => votedToday[s.id]).length;
+          const pct = Math.round((votedCount / VOTE_SITES.length) * 100);
+          return (
+            <div className="page-enter">
+              <section className="hero-modern relative text-white overflow-hidden">
+                <div className="absolute inset-0 hero-grid-pattern pointer-events-none opacity-80" />
+                {headerBar}
+                {mobileMenu}
+                <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-12">
+                  <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] border border-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-goldcta mb-3">
+                    <Gift className="h-3.5 w-3.5" />
+                    <span>Daily Free Rewards</span>
+                  </div>
+                  <h1 className="text-3xl sm:text-4xl font-black mb-2">Vote for Crimson Rift</h1>
+                  <p className="text-sm text-slate-300 max-w-xl">
+                    Support the server on Minecraft listing sites every day to help grow the community and earn in-game vote rewards.
+                  </p>
+                </div>
+              </section>
+
+              <section className="mx-auto max-w-5xl px-4 sm:px-6 py-10 space-y-8">
+                {/* Username + Progress Card */}
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                  <div className="md:col-span-7">
+                    <label className="block text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 mb-2">
+                      Your Minecraft Username (for easy copy)
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        value={voteUser}
+                        onChange={(e) => setVoteUser(e.target.value)}
+                        placeholder="e.g. ibrahim4049"
+                        className="flex-1 rounded-2xl border border-slate-300 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-crimson"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => voteUser.trim() ? copyText(voteUser.trim(), `Copied ${voteUser.trim()}`) : showToast('Enter your username first')}
+                        className="rounded-2xl bg-[#101017] hover:bg-crimson text-white px-4 py-2.5 text-xs font-extrabold transition inline-flex items-center gap-1.5 shrink-0"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div className="md:col-span-5">
+                    <div className="flex items-center justify-between text-xs font-black mb-2">
+                      <span className="text-slatehead">Today&apos;s Progress</span>
+                      <span className="text-crimson">{votedCount} / {VOTE_SITES.length} Voted</span>
+                    </div>
+                    <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #ff1e42 0%, #ff6b35 100%)' }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-2">Checklist resets automatically every day in your browser.</p>
+                  </div>
+                </div>
+
+                {/* Vote Site Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {VOTE_SITES.map((site, idx) => {
+                    const done = Boolean(votedToday[site.id]);
+                    return (
+                      <article
+                        key={site.id}
+                        className={`relative bg-white rounded-3xl border p-6 flex flex-col justify-between transition duration-200 hover:-translate-y-1 ${
+                          done ? 'border-emerald-300 shadow-[0_14px_34px_-18px_rgba(16,185,129,0.35)]' : 'border-slate-200 shadow-sm hover:shadow-lg'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3 mb-5">
+                          <div className="flex items-center gap-3">
+                            <span
+                              className="h-11 w-11 rounded-2xl text-white font-black text-sm flex items-center justify-center shrink-0"
+                              style={{ background: site.color }}
+                            >
+                              {done ? <CheckCircle2 className="h-5 w-5" /> : `0${idx + 1}`}
+                            </span>
+                            <div>
+                              <h2 className="text-lg font-black text-slatehead">{site.name}</h2>
+                              <div className="text-xs text-slate-400 font-medium">{site.cooldown} • {site.reward}</div>
+                            </div>
+                          </div>
+                          {done && (
+                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-riftemerald">
+                              Done
+                            </span>
+                          )}
+                        </div>
+
+                        <a
+                          href={site.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => {
+                            if (voteUser.trim()) copyText(voteUser.trim(), `Copied ${voteUser.trim()} — opening ${site.name}`);
+                            else showToast(`Opening ${site.name}`);
+                            setVotedToday((prev) => ({ ...prev, [site.id]: true }));
+                          }}
+                          className={`w-full rounded-2xl py-3 text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 transition ${
+                            done
+                              ? 'bg-emerald-50 text-riftemerald hover:bg-emerald-100 border border-emerald-200'
+                              : 'bg-[#101017] hover:bg-crimson text-white'
+                          }`}
+                        >
+                          <span>{done ? 'Vote Again' : 'Vote Now'}</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                {/* Dark Tip Banner */}
+                <div className="rounded-3xl bg-[#101017] text-white p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-white/10">
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-[0.18em] text-goldcta mb-1">Tip</div>
+                    <h3 className="text-lg font-black">Want even more rewards?</h3>
+                    <p className="text-xs text-slate-300 mt-1">
+                      Check out virtual Lucky Crate keys and lifetime player ranks in our store.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => go('store')}
+                    className="hero-btn-primary rounded-full px-6 py-3 text-xs font-extrabold uppercase tracking-wider text-white shrink-0 inline-flex items-center gap-2"
+                  >
+                    <span>Open Store</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </section>
+            </div>
+          );
+        })()}
+
         {route === 'support' && (
           <div className="page-enter">
             <section className="hero-modern relative text-white overflow-hidden">
@@ -969,6 +1156,7 @@ export default function CrimsonRiftPortal() {
                   <li><button type="button" onClick={() => go('home')} className="hover:text-white transition">Home</button></li>
                   <li><button type="button" onClick={() => go('store')} className="hover:text-white transition">Ranks &amp; Store</button></li>
                   <li><button type="button" onClick={() => go('updates')} className="hover:text-white transition">Updates</button></li>
+                  <li><button type="button" onClick={() => go('vote')} className="hover:text-white transition">Vote</button></li>
                 </ul>
               </div>
               <div>
