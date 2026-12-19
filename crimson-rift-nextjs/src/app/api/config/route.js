@@ -9,7 +9,6 @@ export async function GET() {
       paymentNumbers: {
         bkash: process.env.BKASH_NUMBER || '01XXXXXXXXX',
         nagad: process.env.NAGAD_NUMBER || '01XXXXXXXXX',
-        rocket: process.env.ROCKET_NUMBER || '01XXXXXXXXX'
       }
     },
     {
