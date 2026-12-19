@@ -20,7 +20,6 @@ function generateOrderCode() {
   return `RIFT-${suffix}`;
 }
 
-
 const USER_COOKIE_NAME = 'cr_user_session';
 
 function getUserSessionSecret() {
@@ -85,15 +84,45 @@ export async function POST(request) {
       return NextResponse.json({ ok: false, error: 'Cart must contain 1 to 20 items.' }, { status: 400 });
     }
 
+    const sql = getSql();
+    if (sql) {
+      await ensureTables(sql);
+    }
+
     const lineItems = [];
     let totalBdt = 0;
     let totalUsd = 0;
     for (const entry of rawItems) {
-      const product = CATALOG_BY_ID[cleanText(entry?.id, 30)];
+      const itemId = cleanText(entry?.id, 60);
       const qty = Math.floor(Number(entry?.qty));
-      if (!product || !Number.isFinite(qty) || qty < 1 || qty > 25) {
+      if (!itemId || !Number.isFinite(qty) || qty < 1 || qty > 25) {
         return NextResponse.json({ ok: false, error: 'Invalid item or quantity in cart.' }, { status: 400 });
       }
+
+      let product = CATALOG_BY_ID[itemId] || null;
+      if (!product && sql) {
+        const rows = await sql`
+          SELECT id, name, category, price_bdt, price_usd
+          FROM store_items
+          WHERE id = ${itemId}
+          LIMIT 1
+        `;
+        if (rows.length > 0) {
+          product = {
+            id: rows[0].id,
+            name: rows[0].name,
+            cat: rows[0].category || 'Custom',
+            priceBdt: Number(rows[0].price_bdt || 0),
+            priceUsd: Number(rows[0].price_usd || 0),
+            isCustom: true
+          };
+        }
+      }
+
+      if (!product) {
+        return NextResponse.json({ ok: false, error: `Unknown store item in cart: ${itemId}` }, { status: 400 });
+      }
+
       lineItems.push({ ...product, qty });
       totalBdt += product.priceBdt * qty;
       totalUsd += product.priceUsd * qty;
@@ -102,10 +131,7 @@ export async function POST(request) {
     totalUsd = Math.round(totalUsd * 100) / 100;
     let orderId = generateOrderCode();
 
-    const sql = getSql();
     if (sql) {
-      await ensureTables(sql);
-      // Guard against rare 4-char code collision in orders table
       for (let attempt = 0; attempt < 5; attempt++) {
         const existing = await sql`SELECT id FROM orders WHERE id = ${orderId} LIMIT 1`;
         if (existing.length === 0) break;
@@ -128,7 +154,11 @@ export async function POST(request) {
       `;
     }
 
-    const commands = buildCommands(username, lineItems);
+    const baseCommands = buildCommands(username, lineItems);
+    const customNotes = lineItems
+      .filter((i) => i.isCustom)
+      .map((i) => `# Custom delivery: ${i.qty}x ${i.name} for ${username}`);
+    const commands = [...baseCommands, ...customNotes];
     const itemsText = lineItems.map((i) => `• ${i.qty}× ${i.name}`).join('\n');
     const priceLabel = currency === 'BDT' ? `৳${totalBdt} ($${totalUsd.toFixed(2)})` : `$${totalUsd.toFixed(2)} (৳${totalBdt})`;
 
@@ -146,7 +176,11 @@ export async function POST(request) {
               { name: 'TrxID', value: `\`${trxId}\``, inline: true }
             ]
           : []),
-        { name: 'Ready-to-Run Console Commands', value: `\`\`\`\n${commands.join('\n')}\n\`\`\``, inline: false }
+        {
+          name: 'Ready-to-Run Console Commands',
+          value: commands.length > 0 ? `\`\`\`\n${commands.join('\n')}\n\`\`\`` : 'Manual delivery required.',
+          inline: false
+        }
       ],
       footer: { text: sql ? 'Crimson Rift • Saved to Neon DB' : 'Crimson Rift Store' },
       timestamp: new Date().toISOString()
