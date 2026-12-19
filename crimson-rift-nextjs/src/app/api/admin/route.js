@@ -79,6 +79,100 @@ function computeOrderCommands(username, itemsJson) {
   }
 }
 
+function formatOrderItemsSummary(itemsJson) {
+  try {
+    const items = JSON.parse(itemsJson || '[]');
+    if (!Array.isArray(items) || items.length === 0) return '—';
+    return items
+      .map((i) => {
+        const prod = CATALOG_BY_ID[i.id];
+        const name = prod?.name || i.id;
+        return `${Number(i.qty) || 1}× ${name}`;
+      })
+      .join(', ');
+  } catch {
+    return '—';
+  }
+}
+
+async function sendOrderStatusDiscord(order) {
+  const webhookUrl = process.env.DISCORD_COMPLETED_WEBHOOK_URL || process.env.DISCORD_ORDER_WEBHOOK_URL;
+  if (!webhookUrl) return false;
+
+  const statusMeta = {
+    verified: {
+      title: 'Payment Verified',
+      emoji: '🛡️',
+      color: 0x38bdf8,
+      description: 'Payment confirmed in Admin Panel. Ready for in-game delivery.'
+    },
+    delivered: {
+      title: 'Order Completed & Delivered',
+      emoji: '✅',
+      color: 0x38d399,
+      description: 'This order has been completed and marked as **Delivered**.'
+    },
+    rejected: {
+      title: 'Order Rejected',
+      emoji: '❌',
+      color: 0xff1e42,
+      description: 'This order was rejected in the Admin Panel.'
+    }
+  };
+
+  const meta = statusMeta[order.status];
+  if (!meta) return false;
+
+  const amountText =
+    order.currency === 'USD'
+      ? `$${Number(order.total_usd || 0).toFixed(2)} USD`
+      : `৳${Number(order.total_bdt || 0)} BDT`;
+
+  const fields = [
+    { name: 'Order ID', value: `\`${order.id}\``, inline: true },
+    { name: 'Minecraft Player', value: `**${order.mc_username}**`, inline: true },
+    { name: 'Amount', value: amountText, inline: true },
+    { name: 'Method', value: String(order.payment_method || '—').toUpperCase(), inline: true },
+    { name: 'TrxID', value: order.trx_id ? `\`${order.trx_id}\`` : '—', inline: true },
+    { name: 'Items', value: formatOrderItemsSummary(order.items_json), inline: false }
+  ];
+
+  if (order.status === 'verified') {
+    const cmds = computeOrderCommands(order.mc_username, order.items_json);
+    if (cmds.length > 0) {
+      fields.push({
+        name: 'Console Commands',
+        value: `\`\`\`\n${cmds.join('\n')}\n\`\`\``,
+        inline: false
+      });
+    }
+  }
+
+  const embed = {
+    title: `${meta.emoji} ${meta.title}`,
+    description: meta.description,
+    color: meta.color,
+    thumbnail: {
+      url: `https://mc-heads.net/avatar/${encodeURIComponent(order.mc_username)}/64`
+    },
+    fields,
+    footer: { text: 'Crimson Rift Store • Admin Status Update' },
+    timestamp: new Date().toISOString()
+  };
+
+  try {
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ embeds: [embed] })
+    });
+    return res.ok;
+  } catch (err) {
+    console.error('Discord status webhook error:', err);
+    return false;
+  }
+}
+
 // GET /api/admin -> returns live orders, tickets, redeem_claims + stats (requires valid cookie)
 export async function GET(request) {
   if (!verifySession(request)) {
@@ -166,7 +260,7 @@ export async function POST(request) {
   }
 }
 
-// PATCH /api/admin -> Update order or ticket status in Neon Postgres
+// PATCH /api/admin -> Update order or ticket status in Neon Postgres (+ Discord embed for orders)
 export async function PATCH(request) {
   if (!verifySession(request)) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -187,8 +281,22 @@ export async function PATCH(request) {
       if (!allowed.has(status) || !id) {
         return NextResponse.json({ ok: false, error: 'Invalid order update.' }, { status: 400 });
       }
-      await sql`UPDATE orders SET status = ${status} WHERE id = ${id}`;
-      return NextResponse.json({ ok: true });
+      const updated = await sql`
+        UPDATE orders
+        SET status = ${status}
+        WHERE id = ${id}
+        RETURNING id, mc_username, payment_method, sender_number, trx_id, currency, total_bdt, total_usd, items_json, status
+      `;
+      if (updated.length === 0) {
+        return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
+      }
+
+      let discordSent = false;
+      if (status === 'verified' || status === 'delivered' || status === 'rejected') {
+        discordSent = await sendOrderStatusDiscord(updated[0]);
+      }
+
+      return NextResponse.json({ ok: true, discordSent });
     }
 
     if (type === 'ticket') {
