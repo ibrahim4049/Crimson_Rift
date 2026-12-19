@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ExternalLink,
   Gift,
+  KeyRound,
   Copy,
   Crown,
   Flame,
@@ -99,6 +100,7 @@ export default function CrimsonRiftPortal() {
   const [paymentNumbers, setPaymentNumbers] = useState({
     bkash: '01XXXXXXXXX',
     nagad: '01XXXXXXXXX',
+    rocket: '01XXXXXXXXX'
   });
   const [status, setStatus] = useState({ online: true, players: null, maxPlayers: null, version: '1.21.11' });
 
@@ -114,6 +116,13 @@ export default function CrimsonRiftPortal() {
   // Vote tracker state
   const [voteUser, setVoteUser] = useState('');
   const [votedToday, setVotedToday] = useState({});
+
+  // Daily redeem state
+  const [redeemUser, setRedeemUser] = useState('');
+  const [redeemCode, setRedeemCode] = useState('');
+  const [redeeming, setRedeeming] = useState(false);
+  const [redeemResult, setRedeemResult] = useState(null);
+  const [claimedMap, setClaimedMap] = useState({});
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -133,7 +142,19 @@ export default function CrimsonRiftPortal() {
         if (d.votedDate === today && d.votedToday && typeof d.votedToday === 'object') {
           setVotedToday(d.votedToday);
         }
+        if (d.claimedMap && typeof d.claimedMap === 'object') {
+          setClaimedMap(d.claimedMap);
+        }
       }
+    } catch {}
+
+    // Deep-link support for Discord announcement links: ?page=redeem&code=RIFT-XXXX
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const pg = params.get('page');
+      const cd = params.get('code');
+      if (cd) setRedeemCode(cd.toUpperCase());
+      if (pg === 'redeem' || cd) setRoute('redeem');
     } catch {}
 
     fetch('/api/config')
@@ -157,9 +178,9 @@ export default function CrimsonRiftPortal() {
   useEffect(() => {
     try {
       const today = new Date().toISOString().slice(0, 10);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, orders, tickets, voteUser, votedToday, votedDate: today }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ cart, orders, tickets, voteUser, votedToday, votedDate: today, claimedMap }));
     } catch {}
-  }, [cart, orders, tickets, voteUser, votedToday]);
+  }, [cart, orders, tickets, voteUser, votedToday, claimedMap]);
 
   const formatPrice = (item) =>
     currency === 'BDT' ? `৳${item.priceBdt}` : `$${item.priceUsd.toFixed(2)}`;
@@ -295,11 +316,48 @@ export default function CrimsonRiftPortal() {
     }
   };
 
+  const submitRedeem = async (e) => {
+    e.preventDefault();
+    const user = redeemUser.trim();
+    const codeVal = redeemCode.trim().toUpperCase();
+    const todayKey = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const claimKey = `${todayKey}:${user.toLowerCase()}`;
+
+    if (claimedMap[claimKey]) {
+      setRedeemResult({ ok: false, error: 'You already claimed today’s reward from this browser!' });
+      return;
+    }
+
+    setRedeeming(true);
+    setRedeemResult(null);
+    try {
+      const res = await fetch('/api/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user, code: codeVal })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setRedeemResult({ ok: false, error: data.error || 'Could not redeem code.' });
+        showToast(data.error || 'Invalid code');
+        return;
+      }
+      setClaimedMap((prev) => ({ ...prev, [claimKey]: data.reward.label }));
+      setRedeemResult({ ok: true, reward: data.reward, date: data.date, username: user });
+      showToast(`Won: ${data.reward.label}!`);
+    } catch {
+      setRedeemResult({ ok: false, error: 'Network error — please try again.' });
+    } finally {
+      setRedeeming(false);
+    }
+  };
+
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'store', label: 'Ranks & Store' },
     { id: 'updates', label: 'Updates' },
     { id: 'vote', label: 'Vote' },
+    { id: 'redeem', label: 'Redeem' },
     { id: 'support', label: 'Support' },
     { id: 'orders', label: 'Orders' }
   ];
@@ -996,6 +1054,123 @@ export default function CrimsonRiftPortal() {
           );
         })()}
 
+        {route === 'redeem' && (
+          <div className="page-enter">
+            <section className="hero-modern relative text-white overflow-hidden">
+              <div className="absolute inset-0 hero-grid-pattern pointer-events-none opacity-80" />
+              {headerBar}
+              {mobileMenu}
+              <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-12">
+                <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] border border-white/15 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-goldcta mb-3">
+                  <KeyRound className="h-3.5 w-3.5" />
+                  <span>Daily Random Reward</span>
+                </div>
+                <h1 className="text-3xl sm:text-4xl font-black mb-2">Redeem Daily Code</h1>
+                <p className="text-sm text-slate-300 max-w-xl">
+                  Grab today&apos;s secret code from our Discord announcement and redeem it here to roll a random in-game reward!
+                </p>
+              </div>
+            </section>
+
+            <section className="mx-auto max-w-5xl px-4 sm:px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {/* Redeem Form */}
+              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+                <div>
+                  <h2 className="text-xl font-black text-slatehead">Claim Today&apos;s Reward</h2>
+                  <p className="text-xs text-slate-500 mt-1">New code drops every day at 12:00 AM (BST). One claim per player per day.</p>
+                </div>
+
+                {redeemResult?.ok ? (
+                  <div className="rounded-3xl bg-[#101017] text-white p-7 text-center space-y-3 border border-white/10 shadow-xl">
+                    <span
+                      className="inline-block rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white"
+                      style={{ background: redeemResult.reward.color }}
+                    >
+                      {redeemResult.reward.rarity} Drop
+                    </span>
+                    <div className="text-3xl font-black tracking-tight text-goldcta">{redeemResult.reward.label}</div>
+                    <p className="text-xs text-slate-300">
+                      Congrats <strong className="text-white">{redeemResult.username}</strong>! Your reward has been sent to our Discord queue for delivery.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setRedeemResult(null)}
+                      className="mt-2 rounded-full bg-white/10 hover:bg-white/20 px-5 py-2 text-xs font-extrabold text-white transition"
+                    >
+                      Done
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={submitRedeem} className="space-y-4">
+                    {redeemResult && !redeemResult.ok && (
+                      <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-crimson">
+                        {redeemResult.error}
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-xs font-bold text-slatehead mb-1">Minecraft Username</label>
+                      <input
+                        value={redeemUser}
+                        onChange={(e) => setRedeemUser(e.target.value)}
+                        required
+                        placeholder="e.g. ibrahim4049"
+                        className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold focus:outline-none focus:border-crimson"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slatehead mb-1">Today&apos;s Redeem Code</label>
+                      <input
+                        value={redeemCode}
+                        onChange={(e) => setRedeemCode(e.target.value.toUpperCase())}
+                        required
+                        placeholder="RIFT-XXXX"
+                        className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm font-mono font-black tracking-widest uppercase focus:outline-none focus:border-crimson"
+                      />
+                    </div>
+                    <button
+                      disabled={redeeming}
+                      type="submit"
+                      className="w-full hero-btn-primary rounded-2xl py-3.5 text-sm font-extrabold uppercase tracking-wider text-white disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                    >
+                      <Gift className="h-4 w-4" />
+                      <span>{redeeming ? 'Rolling Reward...' : 'Redeem & Roll Reward'}</span>
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              {/* Random Reward Odds Card */}
+              <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 space-y-4">
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-[0.18em] text-crimson">Drop Rates</div>
+                  <h3 className="text-lg font-black text-slatehead mt-0.5">Possible Rewards</h3>
+                </div>
+                <div className="space-y-2.5 text-xs">
+                  {[
+                    { label: '1× Lucky Crate Key', tier: 'Common', pct: '45%', color: '#64748b' },
+                    { label: '$500 In-Game Cash', tier: 'Common', pct: '25%', color: '#10b981' },
+                    { label: '2× Lucky Crate Keys', tier: 'Uncommon', pct: '15%', color: '#0284c7' },
+                    { label: '$1,500 In-Game Cash', tier: 'Uncommon', pct: '8%', color: '#059669' },
+                    { label: '3× Lucky Crate Keys', tier: 'Rare', pct: '5%', color: '#ff6b35' },
+                    { label: '5× Lucky Crate Keys', tier: 'Epic', pct: '2%', color: '#e11d48' }
+                  ].map((r) => (
+                    <div key={r.label} className="rounded-2xl bg-slate-50 border border-slate-100 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: r.color }} />
+                        <div>
+                          <div className="font-extrabold text-slatehead">{r.label}</div>
+                          <div className="text-[10px] font-semibold text-slate-400">{r.tier}</div>
+                        </div>
+                      </div>
+                      <span className="font-mono font-black text-slatehead">{r.pct}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
         {route === 'support' && (
           <div className="page-enter">
             <section className="hero-modern relative text-white overflow-hidden">
@@ -1156,6 +1331,7 @@ export default function CrimsonRiftPortal() {
                   <li><button type="button" onClick={() => go('store')} className="hover:text-white transition">Ranks &amp; Store</button></li>
                   <li><button type="button" onClick={() => go('updates')} className="hover:text-white transition">Updates</button></li>
                   <li><button type="button" onClick={() => go('vote')} className="hover:text-white transition">Vote</button></li>
+                  <li><button type="button" onClick={() => go('redeem')} className="hover:text-white transition">Daily Redeem</button></li>
                 </ul>
               </div>
               <div>
