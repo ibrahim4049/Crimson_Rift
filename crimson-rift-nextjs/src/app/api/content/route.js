@@ -5,17 +5,18 @@ export async function GET() {
   const sql = getSql();
   if (!sql) {
     return NextResponse.json(
-      { ok: true, updates: [], storeItems: [], voteSites: [] },
+      { ok: true, updates: [], storeItems: [], voteSites: [], recentBuyers: [] },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   try {
     await ensureTables(sql);
-    const [updatesRaw, storeItemsRaw, voteSitesRaw] = await Promise.all([
+    const [updatesRaw, storeItemsRaw, voteSitesRaw, buyersRaw] = await Promise.all([
       sql`SELECT id, version, tag, color, title, date_label, summary, highlights_json, created_at FROM updates ORDER BY created_at DESC LIMIT 50`,
       sql`SELECT id, name, category, price_bdt, price_usd, badge, description, created_at FROM store_items ORDER BY created_at DESC LIMIT 50`,
-      sql`SELECT id, name, url, reward, created_at FROM vote_sites ORDER BY id ASC LIMIT 20`
+      sql`SELECT id, name, url, reward, created_at FROM vote_sites ORDER BY id ASC LIMIT 20`,
+      sql`SELECT id, mc_username, items_json, status, created_at FROM orders WHERE status IN ('verified', 'delivered') ORDER BY created_at DESC LIMIT 5`
     ]);
 
     const updates = updatesRaw.map((u) => {
@@ -56,14 +57,33 @@ export async function GET() {
       reward: v.reward
     }));
 
+    const recentBuyers = buyersRaw.map((o) => {
+      let itemLabel = 'Store Order';
+      try {
+        const items = JSON.parse(o.items_json || '[]');
+        if (Array.isArray(items) && items.length > 0) {
+          const first = items[0];
+          const extra = items.length > 1 ? ` +${items.length - 1}` : '';
+          itemLabel = `${first.qty > 1 ? `${first.qty}× ` : ''}${first.name || 'Item'}${extra}`;
+        }
+      } catch {}
+      return {
+        id: o.id,
+        username: o.mc_username,
+        item: itemLabel,
+        status: o.status,
+        createdAt: o.created_at
+      };
+    });
+
     return NextResponse.json(
-      { ok: true, updates, storeItems, voteSites },
+      { ok: true, updates, storeItems, voteSites, recentBuyers },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
     console.error('Content GET error:', err);
     return NextResponse.json(
-      { ok: true, updates: [], storeItems: [], voteSites: [] },
+      { ok: true, updates: [], storeItems: [], voteSites: [], recentBuyers: [] },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   }
