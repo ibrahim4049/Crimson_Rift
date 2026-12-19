@@ -85,8 +85,25 @@ export default function LiveSupportWidget() {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [ticketResult, setTicketResult] = useState(null);
+  const [authUser, setAuthUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   const endRef = useRef(null);
+
+  useEffect(() => {
+    if (open && !authChecked) {
+      fetch('/api/auth', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.authenticated && d.user) {
+            setAuthUser(d.user);
+            setUsername(d.user.mc_username);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setAuthChecked(true));
+    }
+  }, [open, authChecked]);
 
   useEffect(() => {
     if (open && mode === 'chat') {
@@ -308,6 +325,17 @@ export default function LiveSupportWidget() {
                 </button>
               </form>
             </>
+          ) : authChecked && !authUser ? (
+            <div className="p-6 bg-[#101018] text-center space-y-3">
+              <div className="text-sm font-black text-white">Sign In Required</div>
+              <p className="text-xs text-slate-400">Please sign in to send a support ticket directly to Discord staff.</p>
+              <a
+                href="/login"
+                className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#FF1E42] to-[#FF6B35] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white"
+              >
+                Sign In / Sign Up
+              </a>
+            </div>
           ) : (
             <form onSubmit={submitStaffMessage} className="p-4 space-y-2.5 bg-[#101018]">
               {ticketResult?.ok ? (
