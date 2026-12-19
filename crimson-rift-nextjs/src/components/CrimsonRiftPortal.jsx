@@ -705,7 +705,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                       <button type="button" onClick={() => go('updates')} className="rounded-full bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 backdrop-blur-md px-6 py-3.5 text-sm font-bold text-white transition inline-flex items-center gap-2">
                         <span>Latest Updates</span>
                       </button>
-                      <a href="https://discord.gg/fP3VU2gcCa" target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#5865F2]/90 hover:bg-[#4752C4] border border-[#5865F2]/60 backdrop-blur-md px-6 py-3.5 text-sm font-extrabold text-white transition inline-flex items-center gap-2">
+                      <a href="https://discord.gg/azYHqp6nha" target="_blank" rel="noopener noreferrer" className="rounded-full bg-[#5865F2]/90 hover:bg-[#4752C4] border border-[#5865F2]/60 backdrop-blur-md px-6 py-3.5 text-sm font-extrabold text-white transition inline-flex items-center gap-2">
                         <span>Join Discord</span>
                         <ExternalLink className="h-4 w-4" />
                       </a>
@@ -1340,7 +1340,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-6 pb-12">
                 <h1 className="text-3xl sm:text-4xl font-black mb-2">Support Tickets</h1>
                 <p className="text-sm text-slate-300">Submit an issue directly to our staff Discord channel.</p>
-                <a href="https://discord.gg/fP3VU2gcCa" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#5865F2] hover:bg-[#4752C4] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition">
+                <a href="https://discord.gg/azYHqp6nha" target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#5865F2] hover:bg-[#4752C4] px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white transition">
                   <span>Join Discord Server</span>
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
@@ -1503,7 +1503,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 <ul className="space-y-2.5 text-sm">
                   <li><button type="button" onClick={() => go('support')} className="hover:text-white transition">Support Tickets</button></li>
                   <li><button type="button" onClick={() => go('orders')} className="hover:text-white transition">Order History</button></li>
-                  <li><a href="https://discord.gg/fP3VU2gcCa" target="_blank" rel="noopener noreferrer" className="text-[#7289da] hover:text-white transition inline-flex items-center gap-1">Join Discord <ExternalLink className="h-3 w-3" /></a></li>
+                  <li><a href="https://discord.gg/azYHqp6nha" target="_blank" rel="noopener noreferrer" className="text-[#7289da] hover:text-white transition inline-flex items-center gap-1">Join Discord <ExternalLink className="h-3 w-3" /></a></li>
                 </ul>
               </div>
               <div>
