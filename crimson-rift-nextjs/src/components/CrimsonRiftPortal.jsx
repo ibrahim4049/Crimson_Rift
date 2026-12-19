@@ -129,6 +129,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const [cmsUpdates, setCmsUpdates] = useState([]);
   const [cmsVoteSites, setCmsVoteSites] = useState([]);
   const [cmsStoreItems, setCmsStoreItems] = useState([]);
+  const [recentBuyers, setRecentBuyers] = useState([]);
+  const [crateModalOpen, setCrateModalOpen] = useState(false);
   const [authUser, setAuthUser] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
 
@@ -176,6 +178,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
           if (Array.isArray(d.updates) && d.updates.length > 0) setCmsUpdates(d.updates);
           if (Array.isArray(d.voteSites) && d.voteSites.length > 0) setCmsVoteSites(d.voteSites);
           if (Array.isArray(d.storeItems) && d.storeItems.length > 0) setCmsStoreItems(d.storeItems);
+          if (Array.isArray(d.recentBuyers)) setRecentBuyers(d.recentBuyers);
         }
       })
       .catch(() => {});
@@ -238,19 +241,47 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const formatPrice = (item) =>
     currency === 'BDT' ? `৳${item.priceBdt}` : `$${item.priceUsd.toFixed(2)}`;
 
+  const allProducts = useMemo(() => {
+    const builtInIds = new Set(ALL_PRODUCTS.map((p) => p.id));
+    const customMapped = cmsStoreItems
+      .filter((s) => !builtInIds.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        cat: s.category || 'Custom',
+        priceBdt: Number(s.priceBdt || 0),
+        priceUsd: Number(s.priceUsd || 0),
+        badge: s.badge || 'Custom',
+        desc: s.description || '',
+        isCustom: true
+      }));
+    return [...ALL_PRODUCTS, ...customMapped];
+  }, [cmsStoreItems]);
+
+  const formatTimeAgo = (iso) => {
+    if (!iso) return 'Recently';
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const mins = Math.max(1, Math.floor(diffMs / 60000));
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+  };
+
   const cartTotals = useMemo(() => {
     let qty = 0;
     let bdt = 0;
     let usd = 0;
     for (const c of cart) {
-      const prod = ALL_PRODUCTS.find((p) => p.id === c.id);
+      const prod = allProducts.find((p) => p.id === c.id);
       if (!prod) continue;
       qty += c.qty;
       bdt += prod.priceBdt * c.qty;
       usd += prod.priceUsd * c.qty;
     }
     return { qty, bdt, usd: Math.round(usd * 100) / 100 };
-  }, [cart]);
+  }, [cart, allProducts]);
 
   const copyText = async (text, label = 'Copied!') => {
     try {
@@ -312,7 +343,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         date: new Date().toLocaleDateString(),
         status: data.webhookSent ? 'Sent to Discord' : 'Saved (Demo)',
         items: cart.map((c) => {
-          const p = ALL_PRODUCTS.find((x) => x.id === c.id);
+          const p = allProducts.find((x) => x.id === c.id);
           return `${c.qty}× ${p ? p.name : c.id}`;
         })
       };
@@ -974,10 +1005,47 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   <h2 className="text-2xl font-black">Lucky Mystery Crate Keys</h2>
                   <p className="text-sm text-white/85 mt-1">No inventory slot clutter. Exact 100.0% balanced odds across 25 rewards.</p>
                 </div>
-                <button type="button" onClick={() => addToCart('keys_10')} className="hero-btn-primary rounded-full px-6 py-3 text-xs font-extrabold uppercase tracking-wider shrink-0">
-                  Add 10× Keys
-                </button>
+                <div className="flex flex-col sm:flex-row items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setCrateModalOpen(true)}
+                    className="rounded-full bg-white/10 hover:bg-white/20 border border-white/25 px-5 py-3 text-xs font-extrabold uppercase tracking-wider text-white transition"
+                  >
+                    View Odds
+                  </button>
+                  <button type="button" onClick={() => addToCart('keys_10')} className="hero-btn-primary rounded-full px-6 py-3 text-xs font-extrabold uppercase tracking-wider">
+                    Add 10× Keys
+                  </button>
+                </div>
               </div>
+
+              {recentBuyers.length > 0 && (
+                <div className="rounded-2xl bg-white border border-slate-200 shadow-sm px-4 py-3.5">
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <div className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-slatehead">
+                      <span className="h-2 w-2 rounded-full bg-riftemerald animate-pulse" />
+                      <span>Recent Verified Buyers</span>
+                    </div>
+                    <span className="text-[10px] font-bold text-slate-400">Live from Neon DB</span>
+                  </div>
+                  <div className="flex gap-2.5 overflow-x-auto pb-1">
+                    {recentBuyers.map((b) => (
+                      <div key={b.id} className="shrink-0 flex items-center gap-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                        <img
+                          src={`https://mc-heads.net/avatar/${encodeURIComponent(b.username)}/32`}
+                          alt={b.username}
+                          className="h-8 w-8 rounded-lg bg-slate-200"
+                        />
+                        <div className="leading-tight">
+                          <div className="text-xs font-black text-slatehead">{b.username}</div>
+                          <div className="text-[10px] font-bold text-crimson">{b.item}</div>
+                          <div className="text-[9px] font-semibold text-slate-400">{formatTimeAgo(b.createdAt)}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
@@ -1032,10 +1100,11 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         </div>
                         <button
                           type="button"
-                          onClick={() => go('support')}
-                          className="rounded-xl bg-[#101017] hover:bg-crimson px-4 py-2 text-xs font-extrabold text-white transition"
+                          onClick={() => addToCart(item.id)}
+                          className="rounded-xl bg-[#101017] hover:bg-crimson px-4 py-2 text-xs font-extrabold text-white transition inline-flex items-center gap-1.5"
                         >
-                          Order via Ticket
+                          <ShoppingCart className="h-3.5 w-3.5" />
+                          <span>Add to Cart</span>
                         </button>
                       </div>
                     </div>
@@ -1598,7 +1667,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 <>
                   <div className="space-y-3">
                     {cart.map((c) => {
-                      const prod = ALL_PRODUCTS.find((p) => p.id === c.id);
+                      const prod = allProducts.find((p) => p.id === c.id);
                       if (!prod) return null;
                       return (
                         <div key={c.id} className="rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
@@ -1693,6 +1762,100 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               </div>
             )}
           </aside>
+        </div>
+      )}
+
+      {/* LUCKY MYSTERY CRATE ODDS MODAL */}
+      {crateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setCrateModalOpen(false)} />
+          <div className="relative z-10 w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl bg-[#0E0E14] text-white border border-white/15 shadow-2xl p-6 sm:p-7 space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+              <div>
+                <div className="text-[10px] font-black uppercase tracking-[0.2em] text-goldcta">100.0% Balanced Drop Table</div>
+                <h3 className="text-xl sm:text-2xl font-black text-white mt-0.5">Lucky Mystery Crate Odds</h3>
+                <p className="text-xs text-slate-400 mt-1">Virtual keys — no inventory slot clutter. Exact probabilities across all 5 tiers.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCrateModalOpen(false)}
+                className="rounded-xl bg-white/10 hover:bg-white/20 p-2 text-white transition"
+                aria-label="Close odds modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {[
+                {
+                  tier: 'Common',
+                  total: '45.0%',
+                  bar: 'bg-slate-400',
+                  badge: 'bg-slate-500/20 text-slate-200 border-slate-500/30',
+                  items: ['16× Iron Ingot', '16× Cooked Beef', '32× Coal', '8× Gold Ingot', '1× Experience Bottle Stack (16×)', '$250 In-Game Cash']
+                },
+                {
+                  tier: 'Uncommon',
+                  total: '28.0%',
+                  bar: 'bg-riftemerald',
+                  badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                  items: ['4× Diamond', '16× Lapis Lazuli', '16× Redstone', '2× Golden Apple', '1× Iron Pickaxe (Efficiency III)', '$750 In-Game Cash']
+                },
+                {
+                  tier: 'Rare',
+                  total: '16.0%',
+                  bar: 'bg-sky-400',
+                  badge: 'bg-sky-500/20 text-sky-300 border-sky-500/30',
+                  items: ['8× Diamond', '1× Diamond Sword (Sharpness III)', '1× Diamond Pickaxe (Unbreaking III)', '4× Golden Apple', '1× Lucky Crate Key (Reroll)', '$2,000 In-Game Cash']
+                },
+                {
+                  tier: 'Epic',
+                  total: '8.0%',
+                  bar: 'bg-ember',
+                  badge: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
+                  items: ['2× Netherite Scrap', '1× Enchanted Golden Apple', '1× Totem of Undying', '2× Lucky Crate Keys']
+                },
+                {
+                  tier: 'Legendary',
+                  total: '3.0%',
+                  bar: 'bg-goldcta',
+                  badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+                  items: ['1× Netherite Ingot', '1× Elytra', '3× Lucky Crate Keys']
+                }
+              ].map((group) => (
+                <div key={group.tier} className="rounded-2xl bg-white/[0.04] border border-white/10 p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={`inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider ${group.badge}`}>
+                      {group.tier}
+                    </span>
+                    <span className="font-mono text-xs font-black text-white">{group.total}</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className={`h-full rounded-full ${group.bar}`} style={{ width: group.total }} />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {group.items.map((reward) => (
+                      <span key={reward} className="rounded-lg bg-black/40 border border-white/10 px-2 py-1 text-[11px] font-semibold text-slate-200">
+                        {reward}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-white/10">
+              <div className="text-[11px] font-bold text-slate-400">Total probability: <span className="text-white">45% + 28% + 16% + 8% + 3% = 100.0%</span></div>
+              <button
+                type="button"
+                onClick={() => { setCrateModalOpen(false); addToCart('keys_10'); }}
+                className="hero-btn-primary rounded-full px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white"
+              >
+                Add 10× Keys
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
