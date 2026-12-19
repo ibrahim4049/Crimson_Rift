@@ -509,7 +509,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
   const storeItems = storeCat === 'All' ? ALL_PRODUCTS : ALL_PRODUCTS.filter((p) => p.cat === storeCat);
   const updateTags = ['All', 'Crates', 'BedWars', 'LifeStealZ', 'Market'];
-  const liveUpdates = cmsUpdates.length > 0 ? [...cmsUpdates, ...UPDATES] : UPDATES;
+  const liveUpdates = cmsUpdates.length > 0 ? cmsUpdates : UPDATES;
   const liveVoteSites = cmsVoteSites.length > 0 ? cmsVoteSites : VOTE_SITES;
   const filteredUpdates = updateCat === 'All' ? liveUpdates : liveUpdates.filter((u) => u.tag === updateCat);
 
