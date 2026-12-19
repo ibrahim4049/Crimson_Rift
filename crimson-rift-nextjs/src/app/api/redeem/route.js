@@ -125,7 +125,7 @@ export async function GET(request) {
 
   const dateKey = getDhakaDateKey();
   const code = generateRandomSignedCode(dateKey);
-  const siteUrl = `https://crimson-rift.vercel.app/?page=redeem&code=${encodeURIComponent(code)}`;
+  const siteUrl = `https://crimson-rift.vercel.app/redeem?code=${encodeURIComponent(code)}`;
 
   return NextResponse.json(
     {
