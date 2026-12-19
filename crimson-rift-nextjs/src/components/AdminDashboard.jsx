@@ -13,6 +13,7 @@ import {
   Lock,
   LogOut,
   Newspaper,
+  Pencil,
   Plus,
   RefreshCw,
   ShoppingBag,
@@ -47,6 +48,9 @@ export default function AdminDashboard() {
   const [itemForm, setItemForm] = useState({ name: '', category: 'extra', priceBdt: '', priceUsd: '', badge: '', description: '' });
   const [voteForm, setVoteForm] = useState({ name: '', url: '', reward: '1× Lucky Crate Key' });
   const [savingForm, setSavingForm] = useState(false);
+  const [editingUpdateId, setEditingUpdateId] = useState(null);
+  const [editingItemId, setEditingItemId] = useState(null);
+  const [editingVoteId, setEditingVoteId] = useState(null);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -183,14 +187,19 @@ export default function AdminDashboard() {
     setSavingForm(true);
     try {
       const res = await fetch('/api/admin', {
-        method: 'POST',
+        method: editingUpdateId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'add_update', ...updForm })
+        body: JSON.stringify(
+          editingUpdateId
+            ? { type: 'update', id: editingUpdateId, ...updForm }
+            : { action: 'add_update', ...updForm }
+        )
       });
       const data = await res.json();
       if (data.ok) {
+        setEditingUpdateId(null);
         setUpdForm({ version: 'v1.5', tag: 'Update', color: '#FF1E42', title: '', summary: '', highlights: '' });
-        showToast('Update published!');
+        showToast(editingUpdateId ? 'Update saved!' : 'Update published!');
         loadDashboard();
       } else {
         showToast(data.error || 'Failed to add update');
@@ -207,14 +216,19 @@ export default function AdminDashboard() {
     setSavingForm(true);
     try {
       const res = await fetch('/api/admin', {
-        method: 'POST',
+        method: editingItemId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'add_store_item', ...itemForm })
+        body: JSON.stringify(
+          editingItemId
+            ? { type: 'store_item', id: editingItemId, ...itemForm }
+            : { action: 'add_store_item', ...itemForm }
+        )
       });
       const data = await res.json();
       if (data.ok) {
+        setEditingItemId(null);
         setItemForm({ name: '', category: 'extra', priceBdt: '', priceUsd: '', badge: '', description: '' });
-        showToast('Store item added!');
+        showToast(editingItemId ? 'Store item saved!' : 'Store item added!');
         loadDashboard();
       } else {
         showToast(data.error || 'Failed to add item');
@@ -231,14 +245,19 @@ export default function AdminDashboard() {
     setSavingForm(true);
     try {
       const res = await fetch('/api/admin', {
-        method: 'POST',
+        method: editingVoteId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'add_vote_site', ...voteForm })
+        body: JSON.stringify(
+          editingVoteId
+            ? { type: 'vote_site', id: editingVoteId, ...voteForm }
+            : { action: 'add_vote_site', ...voteForm }
+        )
       });
       const data = await res.json();
       if (data.ok) {
+        setEditingVoteId(null);
         setVoteForm({ name: '', url: '', reward: '1× Lucky Crate Key' });
-        showToast('Vote link added!');
+        showToast(editingVoteId ? 'Vote link saved!' : 'Vote link added!');
         loadDashboard();
       } else {
         showToast(data.error || 'Failed to add vote link');
@@ -624,7 +643,7 @@ export default function AdminDashboard() {
         {tab === 'updates' && (
           <div className="space-y-5">
             <form onSubmit={submitUpdate} className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-sm">
-              <h2 className="text-sm font-black uppercase tracking-wider text-slatehead">Publish New Update / Changelog</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slatehead">{editingUpdateId ? "Edit Update / Changelog" : "Publish New Update / Changelog"}</h2>
               <div className="grid sm:grid-cols-3 gap-3">
                 <input
                   required
@@ -680,8 +699,11 @@ export default function AdminDashboard() {
                 className="hero-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-1.5 disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
-                <span>{savingForm ? 'Publishing...' : 'Publish Update'}</span>
+                <span>{savingForm ? 'Saving...' : editingUpdateId ? 'Save Changes' : 'Publish Update'}</span>
               </button>
+              {editingUpdateId && (
+                <button type="button" onClick={() => { setEditingUpdateId(null); setUpdForm({ version: 'v1.5', tag: 'Update', color: '#FF1E42', title: '', summary: '', highlights: '' }); }} className="ml-2 rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+              )}
             </form>
 
             <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
@@ -700,14 +722,30 @@ export default function AdminDashboard() {
                         <div className="text-sm font-extrabold text-slatehead">{u.title}</div>
                         <div className="text-xs text-slate-600">{u.summary}</div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => deleteItem('update', u.id, u.title)}
-                        className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold shrink-0"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Delete</span>
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            let hl = '';
+                            try { const a = JSON.parse(u.highlights_json || '[]'); if (Array.isArray(a)) hl = a.join('\n'); } catch {}
+                            setEditingUpdateId(u.id);
+                            setUpdForm({ version: u.version || 'v1.5', tag: u.tag || 'Update', color: u.color || '#FF1E42', title: u.title || '', summary: u.summary || '', highlights: hl });
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1.5 text-sky-700 inline-flex items-center gap-1 text-[11px] font-bold"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteItem('update', u.id, u.title)}
+                          className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -720,7 +758,7 @@ export default function AdminDashboard() {
         {tab === 'store' && (
           <div className="space-y-5">
             <form onSubmit={submitStoreItem} className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-sm">
-              <h2 className="text-sm font-black uppercase tracking-wider text-slatehead">Add Custom Store Item</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slatehead">{editingItemId ? "Edit Store Item" : "Add Custom Store Item"}</h2>
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <input
                   required
@@ -778,8 +816,11 @@ export default function AdminDashboard() {
                 className="hero-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-1.5 disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
-                <span>{savingForm ? 'Adding...' : 'Add Store Item'}</span>
+                <span>{savingForm ? 'Saving...' : editingItemId ? 'Save Changes' : 'Add Store Item'}</span>
               </button>
+              {editingItemId && (
+                <button type="button" onClick={() => { setEditingItemId(null); setItemForm({ name: '', category: 'extra', priceBdt: '', priceUsd: '', badge: '', description: '' }); }} className="ml-2 rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+              )}
             </form>
 
             <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
@@ -800,14 +841,28 @@ export default function AdminDashboard() {
                           {s.description ? ` · ${s.description}` : ''}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => deleteItem('store_item', s.id, s.name)}
-                        className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Delete</span>
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingItemId(s.id);
+                            setItemForm({ name: s.name || '', category: s.category || 'extra', priceBdt: String(s.price_bdt ?? ''), priceUsd: String(s.price_usd ?? ''), badge: s.badge || '', description: s.description || '' });
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1.5 text-sky-700 inline-flex items-center gap-1 text-[11px] font-bold"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteItem('store_item', s.id, s.name)}
+                          className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -820,7 +875,7 @@ export default function AdminDashboard() {
         {tab === 'votes' && (
           <div className="space-y-5">
             <form onSubmit={submitVoteSite} className="bg-white rounded-3xl border border-slate-200 p-6 space-y-4 shadow-sm">
-              <h2 className="text-sm font-black uppercase tracking-wider text-slatehead">Add Vote Link</h2>
+              <h2 className="text-sm font-black uppercase tracking-wider text-slatehead">{editingVoteId ? "Edit Vote Link" : "Add Vote Link"}</h2>
               <div className="grid sm:grid-cols-3 gap-3">
                 <input
                   required
@@ -850,8 +905,11 @@ export default function AdminDashboard() {
                 className="hero-btn-primary rounded-xl px-5 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white inline-flex items-center gap-1.5 disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
-                <span>{savingForm ? 'Adding...' : 'Add Vote Link'}</span>
+                <span>{savingForm ? 'Saving...' : editingVoteId ? 'Save Changes' : 'Add Vote Link'}</span>
               </button>
+              {editingVoteId && (
+                <button type="button" onClick={() => { setEditingVoteId(null); setVoteForm({ name: '', url: '', reward: '1× Lucky Crate Key' }); }} className="ml-2 rounded-xl border border-slate-300 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+              )}
             </form>
 
             <div className="bg-white rounded-3xl border border-slate-200 overflow-hidden shadow-sm">
@@ -865,14 +923,28 @@ export default function AdminDashboard() {
                         <div className="text-sm font-extrabold text-slatehead">{v.name}</div>
                         <div className="text-xs text-slate-500 break-all">{v.url} · <span className="font-bold text-riftemerald">{v.reward}</span></div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => deleteItem('vote_site', v.id, v.name)}
-                        className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        <span>Delete</span>
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingVoteId(v.id);
+                            setVoteForm({ name: v.name || '', url: v.url || '', reward: v.reward || '1× Lucky Crate Key' });
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                          }}
+                          className="rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 px-2.5 py-1.5 text-sky-700 inline-flex items-center gap-1 text-[11px] font-bold"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteItem('vote_site', v.id, v.name)}
+                          className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
