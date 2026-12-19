@@ -64,5 +64,42 @@ export async function ensureTables(sql) {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS updates (
+      id SERIAL PRIMARY KEY,
+      version TEXT NOT NULL,
+      tag TEXT NOT NULL DEFAULT 'Update',
+      color TEXT NOT NULL DEFAULT '#FF1E42',
+      title TEXT NOT NULL,
+      date_label TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      highlights_json TEXT NOT NULL DEFAULT '[]',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS store_items (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL DEFAULT 'extra',
+      price_bdt INTEGER NOT NULL DEFAULT 0,
+      price_usd NUMERIC(10, 2) NOT NULL DEFAULT 0,
+      badge TEXT,
+      description TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS vote_sites (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      url TEXT NOT NULL,
+      reward TEXT NOT NULL DEFAULT '1× Lucky Crate Key',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
   tablesReady = true;
 }
