@@ -17,9 +17,19 @@ export async function ensureTables(sql) {
       email TEXT NOT NULL UNIQUE,
       mc_username TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      avatar_skin TEXT,
+      bio TEXT,
+      discord_tag TEXT,
+      banner_theme TEXT NOT NULL DEFAULT 'crimson',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+
+  // Safe migrations for existing users table
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_skin TEXT`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_tag TEXT`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_theme TEXT NOT NULL DEFAULT 'crimson'`;
 
   await sql`
     CREATE TABLE IF NOT EXISTS orders (
