@@ -4,19 +4,23 @@ import React, { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
+  Eye,
+  EyeOff,
   Gift,
   KeyRound,
   LifeBuoy,
   Lock,
   LogOut,
   RefreshCw,
-  ShoppingBag
+  ShoppingBag,
+  Trash2
 } from 'lucide-react';
 
 export default function AdminDashboard() {
   const [checking, setChecking] = useState(true);
   const [authed, setAuthed] = useState(false);
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [loginErr, setLoginErr] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
@@ -118,6 +122,25 @@ export default function AdminDashboard() {
     }
   };
 
+  const deleteItem = async (type, id) => {
+    const label = type === 'order' ? 'order' : 'ticket';
+    if (!window.confirm(`Delete ${label} ${id} permanently from Neon DB?`)) return;
+    try {
+      const res = await fetch(`/api/admin?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`, {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(`Deleted ${id}`);
+        loadDashboard();
+      } else {
+        showToast(data.error || 'Delete failed');
+      }
+    } catch {
+      showToast('Network error');
+    }
+  };
+
   const createRandomCode = async () => {
     try {
       const res = await fetch('/api/admin', {
@@ -174,14 +197,24 @@ export default function AdminDashboard() {
             )}
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1.5">Admin Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter ADMIN_PASSWORD"
-                className="w-full rounded-2xl bg-black/40 border border-white/15 px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson"
-              />
+              <div className="relative">
+                <input
+                  type={showPass ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter ADMIN_PASSWORD"
+                  className="w-full rounded-2xl bg-black/40 border border-white/15 px-4 py-3 pr-11 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
             <button
               disabled={loggingIn}
@@ -369,6 +402,15 @@ export default function AdminDashboard() {
                         <option value="delivered">Delivered</option>
                         <option value="rejected">Rejected</option>
                       </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteItem('order', o.id)}
+                        title={`Delete ${o.id}`}
+                        className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete</span>
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -397,15 +439,26 @@ export default function AdminDashboard() {
                       <div className="text-xs text-slate-600 whitespace-pre-line">{t.message}</div>
                       <div className="text-[11px] text-slate-400">Contact: {t.contact}</div>
                     </div>
-                    <select
-                      value={t.status}
-                      onChange={(e) => updateStatus('ticket', t.id, e.target.value)}
-                      className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-crimson shrink-0"
-                    >
-                      <option value="open">Open</option>
-                      <option value="replied">Replied</option>
-                      <option value="closed">Closed</option>
-                    </select>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        value={t.status}
+                        onChange={(e) => updateStatus('ticket', t.id, e.target.value)}
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold focus:outline-none focus:border-crimson"
+                      >
+                        <option value="open">Open</option>
+                        <option value="replied">Replied</option>
+                        <option value="closed">Closed</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => deleteItem('ticket', t.id)}
+                        title={`Delete ${t.id}`}
+                        className="rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-600 inline-flex items-center gap-1 text-[11px] font-bold transition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
