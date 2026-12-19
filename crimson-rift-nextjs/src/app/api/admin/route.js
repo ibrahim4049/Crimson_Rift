@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
-import { CATALOG_BY_ID, buildCommands } from '@/lib/catalog';
+import { ALL_PRODUCTS, CATALOG_BY_ID, UPDATES, buildCommands } from '@/lib/catalog';
 import { ensureTables, getSql } from '@/lib/db';
 
 const COOKIE_NAME = 'cr_admin_session';
@@ -183,6 +183,51 @@ async function sendOrderStatusDiscord(order) {
   }
 }
 
+const DEFAULT_VOTE_SITES = [
+  { name: 'Minecraft-MP', url: 'https://minecraft-mp.com/', reward: 'Daily Vote Reward' },
+  { name: 'TopG', url: 'https://topg.org/minecraft-servers/', reward: 'Daily Vote Reward' },
+  { name: 'Planet Minecraft', url: 'https://www.planetminecraft.com/servers/', reward: 'Daily Vote Reward' },
+  { name: 'MinecraftServers.org', url: 'https://minecraftservers.org/', reward: 'Daily Vote Reward' }
+];
+
+async function seedDefaultCmsIfEmpty(sql) {
+  const [updCount, itemCount, voteCount] = await Promise.all([
+    sql`SELECT COUNT(*)::int AS cnt FROM updates`,
+    sql`SELECT COUNT(*)::int AS cnt FROM store_items`,
+    sql`SELECT COUNT(*)::int AS cnt FROM vote_sites`
+  ]);
+
+  if ((updCount[0]?.cnt || 0) === 0) {
+    for (const u of [...UPDATES].reverse()) {
+      await sql`
+        INSERT INTO updates (version, tag, color, title, date_label, summary, highlights_json)
+        VALUES (${u.version}, ${u.tag || 'Update'}, ${u.color || '#FF1E42'}, ${u.title}, ${u.date || 'Dec 2026'}, ${u.summary}, ${JSON.stringify(u.highlights || [])})
+      `;
+    }
+  }
+
+  if ((itemCount[0]?.cnt || 0) === 0) {
+    for (const p of ALL_PRODUCTS) {
+      const cat = String(p.cat || 'extra').toLowerCase().includes('rank') ? 'rank' : 'crate';
+      const desc = Array.isArray(p.perks) ? p.perks.slice(0, 2).join(' • ') : '';
+      await sql`
+        INSERT INTO store_items (id, name, category, price_bdt, price_usd, badge, description)
+        VALUES (${p.id}, ${p.name}, ${cat}, ${Math.round(Number(p.priceBdt || 0))}, ${Number(p.priceUsd || 0)}, ${p.badge || null}, ${desc || null})
+        ON CONFLICT (id) DO NOTHING
+      `;
+    }
+  }
+
+  if ((voteCount[0]?.cnt || 0) === 0) {
+    for (const v of DEFAULT_VOTE_SITES) {
+      await sql`
+        INSERT INTO vote_sites (name, url, reward)
+        VALUES (${v.name}, ${v.url}, ${v.reward})
+      `;
+    }
+  }
+}
+
 // GET /api/admin -> returns live orders, tickets, claims, users, updates, storeItems, voteSites + stats
 export async function GET(request) {
   if (!verifySession(request)) {
@@ -196,6 +241,7 @@ export async function GET(request) {
 
   try {
     await ensureTables(sql);
+    await seedDefaultCmsIfEmpty(sql);
     const todayKey = getDhakaDateKey();
 
     const [ordersRaw, tickets, claims, users, updates, storeItems, voteSites] = await Promise.all([
