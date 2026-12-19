@@ -407,7 +407,6 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
   const navItems = [
     { id: 'home', label: 'Home' },
-    { id: 'store', label: 'Store' },
     { id: 'updates', label: 'Updates' },
     { id: 'vote', label: 'Vote' },
     { id: 'redeem', label: 'Redeem' },
@@ -447,22 +446,6 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
       </nav>
 
       <div className="hidden sm:flex items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => setCurrency((c) => (c === 'BDT' ? 'USD' : 'BDT'))}
-          className="rounded-full bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-1.5 text-xs font-extrabold text-white transition"
-        >
-          {currency === 'BDT' ? '৳ BDT' : '$ USD'}
-        </button>
-        <button
-          type="button"
-          onClick={() => go('orders')}
-          className={`rounded-full border p-2 transition ${route === 'orders' ? 'bg-white/25 border-white/35 text-white' : 'bg-white/10 hover:bg-white/20 border-white/20 text-white/90'}`}
-          aria-label="Order History"
-          title="Order History"
-        >
-          <ReceiptText className="h-4 w-4" />
-        </button>
         <a
           href={authUser ? '/profile' : '/login'}
           className="rounded-full border border-white/20 bg-white/10 hover:bg-white/20 p-1 text-white/90 transition flex items-center justify-center"
@@ -519,6 +502,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
           {n.label}
         </button>
       ))}
+      <button type="button" onClick={() => go('store')} className="rounded-xl bg-crimson/10 text-crimson px-3 py-2 text-left font-black">Store</button>
       <button type="button" onClick={() => go('orders')} className="rounded-xl bg-slate-50 px-3 py-2 text-left">Orders</button>
       <a href={authUser ? '/profile' : '/login'} className="rounded-xl bg-slate-50 px-3 py-2 text-left">{authUser ? `Profile (${authUser.mc_username})` : 'Login'}</a>
       <button type="button" onClick={() => { setMobileOpen(false); setCartOpen(true); }} className="rounded-xl bg-slatehead text-white px-3 py-2 text-xs font-extrabold">
@@ -995,17 +979,28 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {['All', 'Ranks', 'Crate Keys'].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setStoreCat(c)}
-                    className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${storeCat === c ? 'bg-[#101017] text-white' : 'bg-white border border-slate-200 text-slatehead hover:border-crimson/40'}`}
-                  >
-                    {c}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  {['All', 'Ranks', 'Crate Keys'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setStoreCat(c)}
+                      className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${storeCat === c ? 'bg-[#101017] text-white' : 'bg-white border border-slate-200 text-slatehead hover:border-crimson/40'}`}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCurrency((c) => (c === 'BDT' ? 'USD' : 'BDT'))}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 hover:border-crimson/40 px-3.5 py-2 text-xs font-extrabold text-slatehead transition shadow-sm"
+                  aria-label="Switch currency"
+                >
+                  <span className="text-crimson">{currency === 'BDT' ? '৳' : '$'}</span>
+                  <span>{currency === 'BDT' ? 'BDT' : 'USD'}</span>
+                </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
