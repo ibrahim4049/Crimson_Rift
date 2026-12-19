@@ -4,6 +4,7 @@ import { ensureTables, getSql } from '@/lib/db';
 
 const COOKIE_NAME = 'cr_user_session';
 const SESSION_DAYS = 30;
+const VALID_THEMES = new Set(['crimson', 'ember', 'emerald', 'gold', 'violet']);
 
 function getSessionSecret() {
   return (
@@ -77,12 +78,12 @@ function validateEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// GET /api/auth -> current player session + live orders & redeem history
+// GET /api/auth -> current player profile + live orders, redeem history & tickets
 export async function GET(request) {
   const session = readSession(request);
   if (!session) {
     return NextResponse.json(
-      { ok: true, authenticated: false, user: null, orders: [], claims: [] },
+      { ok: true, authenticated: false, user: null, orders: [], claims: [], tickets: [] },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   }
@@ -94,16 +95,17 @@ export async function GET(request) {
 
   try {
     await ensureTables(sql);
-    const [userRows, orders, claims] = await Promise.all([
-      sql`SELECT id, email, mc_username, created_at FROM users WHERE id = ${session.id} LIMIT 1`,
+    const [userRows, orders, claims, tickets] = await Promise.all([
+      sql`SELECT id, email, mc_username, avatar_skin, bio, discord_tag, banner_theme, created_at FROM users WHERE id = ${session.id} LIMIT 1`,
       sql`SELECT id, mc_username, payment_method, currency, total_bdt, total_usd, items_json, status, created_at FROM orders WHERE LOWER(mc_username) = LOWER(${session.mc_username}) ORDER BY created_at DESC LIMIT 30`,
-      sql`SELECT id, date_key, mc_username, code_used, reward_label, reward_rarity, created_at FROM redeem_claims WHERE LOWER(mc_username) = LOWER(${session.mc_username}) ORDER BY created_at DESC LIMIT 30`
+      sql`SELECT id, date_key, mc_username, code_used, reward_label, reward_rarity, created_at FROM redeem_claims WHERE LOWER(mc_username) = LOWER(${session.mc_username}) ORDER BY created_at DESC LIMIT 30`,
+      sql`SELECT id, category, order_id, subject, status, created_at FROM tickets WHERE LOWER(mc_username) = LOWER(${session.mc_username}) ORDER BY created_at DESC LIMIT 20`
     ]);
 
     const user = userRows[0] || null;
     if (!user) {
       const res = NextResponse.json(
-        { ok: true, authenticated: false, user: null, orders: [], claims: [] },
+        { ok: true, authenticated: false, user: null, orders: [], claims: [], tickets: [] },
         { headers: { 'Cache-Control': 'no-store' } }
       );
       res.cookies.delete(COOKIE_NAME);
@@ -111,7 +113,7 @@ export async function GET(request) {
     }
 
     return NextResponse.json(
-      { ok: true, authenticated: true, user, orders, claims },
+      { ok: true, authenticated: true, user, orders, claims, tickets },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
@@ -172,9 +174,9 @@ export async function POST(request) {
 
       const passwordHash = hashPassword(password);
       const inserted = await sql`
-        INSERT INTO users (email, mc_username, password_hash)
-        VALUES (${email}, ${mcUsername}, ${passwordHash})
-        RETURNING id, email, mc_username, created_at
+        INSERT INTO users (email, mc_username, password_hash, avatar_skin, banner_theme)
+        VALUES (${email}, ${mcUsername}, ${passwordHash}, ${mcUsername}, 'crimson')
+        RETURNING id, email, mc_username, avatar_skin, bio, discord_tag, banner_theme, created_at
       `;
       const user = inserted[0];
       const token = createSessionToken(user);
@@ -192,7 +194,7 @@ export async function POST(request) {
       }
 
       const rows = await sql`
-        SELECT id, email, mc_username, password_hash, created_at
+        SELECT id, email, mc_username, password_hash, avatar_skin, bio, discord_tag, banner_theme, created_at
         FROM users
         WHERE LOWER(email) = LOWER(${identifier}) OR LOWER(mc_username) = LOWER(${identifier})
         LIMIT 1
@@ -206,6 +208,10 @@ export async function POST(request) {
         id: userRow.id,
         email: userRow.email,
         mc_username: userRow.mc_username,
+        avatar_skin: userRow.avatar_skin,
+        bio: userRow.bio,
+        discord_tag: userRow.discord_tag,
+        banner_theme: userRow.banner_theme || 'crimson',
         created_at: userRow.created_at
       };
       const token = createSessionToken(user);
@@ -218,6 +224,55 @@ export async function POST(request) {
   } catch (err) {
     console.error('Auth POST error:', err);
     return NextResponse.json({ ok: false, error: 'Authentication failed. Please try again.' }, { status: 500 });
+  }
+}
+
+// PATCH /api/auth -> update player avatar skin, bio, discord tag, and banner theme
+export async function PATCH(request) {
+  const session = readSession(request);
+  if (!session) {
+    return NextResponse.json({ ok: false, error: 'Please sign in first.' }, { status: 401 });
+  }
+
+  const sql = getSql();
+  if (!sql) {
+    return NextResponse.json({ ok: false, error: 'Database URL not configured' }, { status: 500 });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ ok: false, error: 'Invalid request body' }, { status: 400 });
+  }
+
+  try {
+    await ensureTables(sql);
+    const avatarSkinRaw = String(body?.avatarSkin || '').trim();
+    const avatarSkin = avatarSkinRaw ? avatarSkinRaw.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 16) : session.mc_username;
+    const bio = String(body?.bio || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 160);
+    const discordTag = String(body?.discordTag || '').trim().slice(0, 40);
+    const themeRaw = String(body?.bannerTheme || 'crimson').toLowerCase();
+    const bannerTheme = VALID_THEMES.has(themeRaw) ? themeRaw : 'crimson';
+
+    const updated = await sql`
+      UPDATE users
+      SET avatar_skin = ${avatarSkin || session.mc_username},
+          bio = ${bio || null},
+          discord_tag = ${discordTag || null},
+          banner_theme = ${bannerTheme}
+      WHERE id = ${session.id}
+      RETURNING id, email, mc_username, avatar_skin, bio, discord_tag, banner_theme, created_at
+    `;
+
+    if (updated.length === 0) {
+      return NextResponse.json({ ok: false, error: 'Account not found.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ ok: true, user: updated[0] });
+  } catch (err) {
+    console.error('Auth PATCH error:', err);
+    return NextResponse.json({ ok: false, error: 'Failed to save profile.' }, { status: 500 });
   }
 }
 
