@@ -75,8 +75,8 @@ const VOTE_SITES = [
   }
 ];
 
-export default function CrimsonRiftPortal() {
-  const [route, setRoute] = useState('home');
+export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
+  const [route, setRoute] = useState(initialRoute);
   const [currency, setCurrency] = useState('BDT');
   const [storeCat, setStoreCat] = useState('All');
   const [updateCat, setUpdateCat] = useState('All');
@@ -148,14 +148,30 @@ export default function CrimsonRiftPortal() {
       }
     } catch {}
 
-    // Deep-link support for Discord announcement links: ?page=redeem&code=RIFT-XXXX
+    // Deep-link support for /redeem?code=RIFT-XXXX or legacy /?page=redeem&code=RIFT-XXXX
     try {
+      const pathSlug = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+      const validPaths = ['home', 'store', 'updates', 'vote', 'redeem', 'support', 'orders'];
       const params = new URLSearchParams(window.location.search);
       const pg = params.get('page');
       const cd = params.get('code');
       if (cd) setRedeemCode(cd.toUpperCase());
-      if (pg === 'redeem' || cd) setRoute('redeem');
+      if (validPaths.includes(pathSlug)) {
+        setRoute(pathSlug);
+      } else if (pg && validPaths.includes(pg)) {
+        setRoute(pg);
+      } else if (cd) {
+        setRoute('redeem');
+      }
     } catch {}
+
+    const onPopState = () => {
+      const pathSlug = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+      const validPaths = ['home', 'store', 'updates', 'vote', 'redeem', 'support', 'orders'];
+      setRoute(validPaths.includes(pathSlug) ? pathSlug : 'home');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
 
     fetch('/api/config')
       .then((r) => r.json())
@@ -365,6 +381,12 @@ export default function CrimsonRiftPortal() {
   const go = (id) => {
     setRoute(id);
     setMobileOpen(false);
+    try {
+      const targetUrl = id === 'home' ? '/' : `/${id}`;
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState({}, '', targetUrl);
+      }
+    } catch {}
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
