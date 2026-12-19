@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Eye,
@@ -50,6 +51,9 @@ function parseItems(itemsJson) {
 }
 
 export default function PlayerAuthPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
   const [orders, setOrders] = useState([]);
@@ -74,17 +78,26 @@ export default function PlayerAuthPage() {
         setUser(data.user);
         setOrders(Array.isArray(data.orders) ? data.orders : []);
         setClaims(Array.isArray(data.claims) ? data.claims : []);
+        if (pathname === '/login') {
+          router.replace('/profile');
+        }
       } else {
         setUser(null);
         setOrders([]);
         setClaims([]);
+        if (pathname === '/profile') {
+          router.replace('/login');
+        }
       }
     } catch {
       setUser(null);
+      if (pathname === '/profile') {
+        router.replace('/login');
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [pathname, router]);
 
   useEffect(() => {
     loadSession();
@@ -111,6 +124,7 @@ export default function PlayerAuthPage() {
         return;
       }
       setPassword('');
+      router.replace('/profile');
       await loadSession();
     } catch {
       setError('Network error. Please try again.');
@@ -125,6 +139,7 @@ export default function PlayerAuthPage() {
     setOrders([]);
     setClaims([]);
     setPassword('');
+    router.replace('/login');
   };
 
   return (
