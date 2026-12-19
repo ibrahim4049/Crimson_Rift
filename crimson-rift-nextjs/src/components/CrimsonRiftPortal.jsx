@@ -15,6 +15,7 @@ import {
   LifeBuoy,
   Menu,
   Plus,
+  ReceiptText,
   Shield,
   ShieldCheck,
   ShoppingBag,
@@ -38,6 +39,7 @@ import {
 } from '@/lib/catalog';
 
 const STORAGE_KEY = 'crimson_rift_next_v1';
+const ACTIVE_PAYMENT_METHODS = PAYMENT_METHODS.filter((m) => m.id !== 'rocket');
 
 // Replace these URLs with your real server listing links
 const VOTE_SITES = [
@@ -81,6 +83,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const [storeCat, setStoreCat] = useState('All');
   const [updateCat, setUpdateCat] = useState('All');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -99,8 +102,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const [serverIp, setServerIp] = useState(DEFAULT_SERVER_IP);
   const [paymentNumbers, setPaymentNumbers] = useState({
     bkash: '01XXXXXXXXX',
-    nagad: '01XXXXXXXXX',
-    rocket: '01XXXXXXXXX'
+    nagad: '01XXXXXXXXX'
   });
   const [status, setStatus] = useState({ online: true, players: null, maxPlayers: null, version: '1.21.11' });
 
@@ -170,8 +172,13 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
       const validPaths = ['home', 'store', 'updates', 'vote', 'redeem', 'support', 'orders'];
       setRoute(validPaths.includes(pathSlug) ? pathSlug : 'home');
     };
+    const onScroll = () => setScrolled(window.scrollY > 90);
+    window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('popstate', onPopState);
+    };
 
     fetch('/api/config')
       .then((r) => r.json())
@@ -370,12 +377,11 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
   const navItems = [
     { id: 'home', label: 'Home' },
-    { id: 'store', label: 'Ranks & Store' },
+    { id: 'store', label: 'Store' },
     { id: 'updates', label: 'Updates' },
     { id: 'vote', label: 'Vote' },
     { id: 'redeem', label: 'Redeem' },
-    { id: 'support', label: 'Support' },
-    { id: 'orders', label: 'Orders' }
+    { id: 'support', label: 'Support' }
   ];
 
   const go = (id) => {
@@ -420,6 +426,15 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         </button>
         <button
           type="button"
+          onClick={() => go('orders')}
+          className={`rounded-full border p-2 transition ${route === 'orders' ? 'bg-white/25 border-white/35 text-white' : 'bg-white/10 hover:bg-white/20 border-white/20 text-white/90'}`}
+          aria-label="Order History"
+          title="Order History"
+        >
+          <ReceiptText className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
           onClick={() => setCartOpen(true)}
           className="relative rounded-full bg-white/10 hover:bg-white/20 border border-white/20 p-2 text-white transition"
           aria-label="Open Cart"
@@ -458,6 +473,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
           {n.label}
         </button>
       ))}
+      <button type="button" onClick={() => go('orders')} className="rounded-xl bg-slate-50 px-3 py-2 text-left">Orders</button>
       <button type="button" onClick={() => { setMobileOpen(false); setCartOpen(true); }} className="rounded-xl bg-slatehead text-white px-3 py-2 text-xs font-extrabold">
         Cart ({cartTotals.qty})
       </button>
@@ -557,6 +573,64 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
           <span>{toastMsg}</span>
         </div>
       )}
+
+      {/* Compact Sticky Glass Navbar on Scroll */}
+      <div
+        className={`fixed top-3 inset-x-0 z-[70] px-4 flex justify-center transition-all duration-200 ${
+          scrolled ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-4 pointer-events-none'
+        }`}
+      >
+        <div className="w-full max-w-5xl rounded-full bg-[#0C0C12]/88 backdrop-blur-xl border border-white/15 shadow-[0_14px_40px_-10px_rgba(0,0,0,0.65)] px-3.5 sm:px-5 py-2 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => go('home')} className="flex items-center gap-2 shrink-0">
+            <img src="/server-icon.png" alt="Crimson Rift" className="w-7 h-7 object-contain" />
+            <span className="hidden sm:inline text-xs font-black tracking-[0.12em] text-white">CRIMSON RIFT</span>
+          </button>
+
+          <nav className="hidden md:flex items-center gap-5 text-xs font-bold">
+            {navItems.map((n) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => go(n.id)}
+                className={`${route === n.id ? 'text-white' : 'text-slate-400 hover:text-white'} transition`}
+              >
+                {n.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => copyText(serverIp, `Copied ${serverIp}`)}
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 px-3 py-1.5 text-[11px] font-mono font-bold text-slate-200 transition"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-riftemerald" />
+              <span>Copy IP</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="relative rounded-full bg-white/[0.08] hover:bg-white/[0.15] border border-white/10 p-1.5 text-white transition"
+              aria-label="Open Cart"
+            >
+              <ShoppingCart className="h-3.5 w-3.5" />
+              {cartTotals.qty > 0 && (
+                <span className="absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full bg-goldcta text-darkink text-[9px] font-black flex items-center justify-center">
+                  {cartTotals.qty}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => go('store')}
+              className="store-pill px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white transition"
+            >
+              Store
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* MAIN CONTENT */}
       <main className="flex-1">
@@ -663,7 +737,6 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-300">
                           <span className="rounded-md bg-white/[0.07] px-2 py-1">bKash</span>
                           <span className="rounded-md bg-white/[0.07] px-2 py-1">Nagad</span>
-                          <span className="rounded-md bg-white/[0.07] px-2 py-1">Rocket</span>
                           <span className="rounded-md bg-white/[0.07] px-2 py-1">Card</span>
                         </div>
                         <button type="button" onClick={() => go('updates')} className="shrink-0 text-[11px] font-bold text-goldcta hover:text-white transition inline-flex items-center gap-1">
@@ -695,7 +768,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   <div>
                     <div className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600/80">Step 02</div>
                     <div className="text-sm font-extrabold text-slatehead mt-0.5">Send via Local Checkout</div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">bKash, Nagad, Rocket, Card, or PayPal support.</div>
+                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">bKash, Nagad, Card, or PayPal support.</div>
                   </div>
                 </div>
                 <div className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl hover:bg-slate-50/80 transition">
@@ -828,7 +901,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         <span className="text-[10px] font-bold text-riftemerald bg-riftemerald/10 border border-riftemerald/25 rounded-full px-2.5 py-0.5">BDT &amp; USD</span>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        {PAYMENT_METHODS.map((m) => (
+                        {ACTIVE_PAYMENT_METHODS.map((m) => (
                           <div key={m.id} className="rounded-2xl bg-white/[0.06] border border-white/10 px-3.5 py-3 flex items-center gap-2.5 hover:bg-white/[0.1] transition">
                             <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: m.color }} />
                             <span className="text-xs font-extrabold text-white truncate">{m.label}</span>
@@ -1350,7 +1423,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-white mb-4">Explore</h4>
                 <ul className="space-y-2.5 text-sm">
                   <li><button type="button" onClick={() => go('home')} className="hover:text-white transition">Home</button></li>
-                  <li><button type="button" onClick={() => go('store')} className="hover:text-white transition">Ranks &amp; Store</button></li>
+                  <li><button type="button" onClick={() => go('store')} className="hover:text-white transition">Store</button></li>
                   <li><button type="button" onClick={() => go('updates')} className="hover:text-white transition">Updates</button></li>
                   <li><button type="button" onClick={() => go('vote')} className="hover:text-white transition">Vote</button></li>
                   <li><button type="button" onClick={() => go('redeem')} className="hover:text-white transition">Daily Redeem</button></li>
@@ -1366,9 +1439,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               <div>
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-white mb-4">Payments</h4>
                 <ul className="space-y-2.5 text-sm text-slate-400">
-                  <li>bKash / Nagad</li>
-                  <li>Rocket</li>
-                  <li>Card / PayPal</li>
+                  <li>bKash &amp; Nagad</li>
+                                    <li>Card / PayPal</li>
                 </ul>
               </div>
             </div>
@@ -1447,7 +1519,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     <div>
                       <label className="block text-xs font-bold text-slatehead mb-1">Payment Method</label>
                       <div className="grid grid-cols-3 gap-2">
-                        {PAYMENT_METHODS.map((m) => (
+                        {ACTIVE_PAYMENT_METHODS.map((m) => (
                           <button
                             key={m.id}
                             type="button"
