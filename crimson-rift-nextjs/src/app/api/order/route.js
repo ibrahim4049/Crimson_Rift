@@ -20,14 +20,47 @@ function generateOrderCode() {
   return `RIFT-${suffix}`;
 }
 
+
+const USER_COOKIE_NAME = 'cr_user_session';
+
+function getUserSessionSecret() {
+  return (
+    process.env.SESSION_SECRET ||
+    process.env.REDEEM_SECRET ||
+    process.env.ADMIN_PASSWORD ||
+    'crimson-rift-player-session-fallback'
+  );
+}
+
+function readUserSession(request) {
+  const token = request.cookies.get(USER_COOKIE_NAME)?.value || '';
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payloadB64, sig] = parts;
+  const expected = crypto.createHmac('sha256', getUserSessionSecret()).update(payloadB64).digest('hex');
+  if (sig.length !== expected.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+    if (!data?.id || !data?.mc_username || !data?.exp || Date.now() > Number(data.exp)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(request) {
   try {
+    const session = readUserSession(request);
+    if (!session) {
+      return NextResponse.json({ ok: false, error: 'Please sign in at /login before placing an order.' }, { status: 401 });
+    }
     const body = await request.json().catch(() => ({}));
     if (body.website) {
       return NextResponse.json({ ok: true, orderId: 'RIFT-0000', status: 'pending_review' });
     }
 
-    const username = cleanText(body.username, 16);
+    const username = cleanText(session.mc_username || body.username, 16);
     const paymentMethod = cleanText(body.paymentMethod, 20).toLowerCase();
     const senderNumber = cleanText(body.senderNumber, 20);
     const trxId = cleanText(body.trxId, 40).toUpperCase();
