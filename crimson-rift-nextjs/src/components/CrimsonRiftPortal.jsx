@@ -129,6 +129,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const [cmsUpdates, setCmsUpdates] = useState([]);
   const [cmsVoteSites, setCmsVoteSites] = useState([]);
   const [cmsStoreItems, setCmsStoreItems] = useState([]);
+  const [authUser, setAuthUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -153,6 +155,19 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         }
       }
     } catch {}
+
+    fetch('/api/auth', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.authenticated && d.user) {
+          setAuthUser(d.user);
+          setMcName(d.user.mc_username);
+          setRedeemUser(d.user.mc_username);
+          setTkUser(d.user.mc_username);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setAuthChecked(true));
 
     fetch('/api/content', { cache: 'no-store' })
       .then((r) => r.json())
@@ -449,12 +464,20 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
           <ReceiptText className="h-4 w-4" />
         </button>
         <a
-          href="/login"
-          className="rounded-full border border-white/20 bg-white/10 hover:bg-white/20 p-2 text-white/90 transition"
-          aria-label="Player Login"
-          title="Player Login"
+          href={authUser ? '/profile' : '/login'}
+          className="rounded-full border border-white/20 bg-white/10 hover:bg-white/20 p-1 text-white/90 transition flex items-center justify-center"
+          aria-label={authUser ? `Profile (${authUser.mc_username})` : 'Player Login'}
+          title={authUser ? authUser.mc_username : 'Player Login'}
         >
-          <User className="h-4 w-4" />
+          {authUser ? (
+            <img
+              src={`https://mc-heads.net/avatar/${encodeURIComponent(authUser.avatar_skin || authUser.mc_username)}/32`}
+              alt={authUser.mc_username}
+              className="h-6 w-6 rounded-full"
+            />
+          ) : (
+            <span className="p-1"><User className="h-4 w-4" /></span>
+          )}
         </a>
         <button
           type="button"
@@ -497,7 +520,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         </button>
       ))}
       <button type="button" onClick={() => go('orders')} className="rounded-xl bg-slate-50 px-3 py-2 text-left">Orders</button>
-      <a href="/login" className="rounded-xl bg-slate-50 px-3 py-2 text-left">Login</a>
+      <a href={authUser ? '/profile' : '/login'} className="rounded-xl bg-slate-50 px-3 py-2 text-left">{authUser ? `Profile (${authUser.mc_username})` : 'Login'}</a>
       <button type="button" onClick={() => { setMobileOpen(false); setCartOpen(true); }} className="rounded-xl bg-slatehead text-white px-3 py-2 text-xs font-extrabold">
         Cart ({cartTotals.qty})
       </button>
@@ -1261,6 +1284,15 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     </button>
                   </div>
                 ) : (
+                  {authChecked && !authUser ? (
+                    <div className="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center space-y-3">
+                      <div className="text-base font-black text-slatehead">Sign In Required</div>
+                      <p className="text-xs text-slate-600 leading-relaxed">Please sign in or create your Crimson Rift player account before claiming today&apos;s redeem reward.</p>
+                      <a href="/login" className="inline-flex items-center justify-center rounded-full hero-btn-primary px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white">
+                        Sign In / Sign Up
+                      </a>
+                    </div>
+                  ) : (
                   <form onSubmit={submitRedeem} className="space-y-4">
                     {redeemResult && !redeemResult.ok && (
                       <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-crimson">
@@ -1296,6 +1328,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                       <span>{redeeming ? 'Rolling Reward...' : 'Redeem & Roll Reward'}</span>
                     </button>
                   </form>
+                  )}
                 )}
               </div>
 
@@ -1348,6 +1381,15 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
             </section>
 
             <section className="mx-auto max-w-5xl px-4 sm:px-6 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8">
+              {authChecked && !authUser ? (
+                <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center space-y-3 flex flex-col items-center justify-center">
+                  <div className="text-xl font-black text-slatehead">Sign In Required</div>
+                  <p className="text-sm text-slate-600 max-w-md">Please sign in or create your Crimson Rift player account before opening a support ticket.</p>
+                  <a href="/login" className="inline-flex items-center justify-center rounded-full hero-btn-primary px-7 py-3 text-xs font-extrabold uppercase tracking-wider text-white">
+                    Sign In / Sign Up
+                  </a>
+                </div>
+              ) : (
               <form onSubmit={submitTicket} className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
                 <h2 className="text-xl font-black text-slatehead">Open a New Ticket</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1388,6 +1430,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   {submittingTicket ? 'Submitting...' : 'Submit Ticket'}
                 </button>
               </form>
+              )}
 
               <div className="lg:col-span-5 space-y-4">
                 <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
@@ -1645,9 +1688,15 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   <span>Total</span>
                   <span className="text-crimson">{currency === 'BDT' ? `৳${cartTotals.bdt}` : `$${cartTotals.usd.toFixed(2)}`}</span>
                 </div>
-                <button disabled={submittingOrder} form="checkout-form" type="submit" className="w-full hero-btn-primary rounded-2xl py-3 text-sm font-extrabold uppercase tracking-wider text-white disabled:opacity-60">
-                  {submittingOrder ? 'Sending Order...' : 'Place Order'}
-                </button>
+                {authChecked && !authUser ? (
+                  <a href="/login" className="w-full hero-btn-primary rounded-2xl py-3 text-sm font-extrabold uppercase tracking-wider text-white inline-flex items-center justify-center">
+                    Sign In to Place Order
+                  </a>
+                ) : (
+                  <button disabled={submittingOrder} form="checkout-form" type="submit" className="w-full hero-btn-primary rounded-2xl py-3 text-sm font-extrabold uppercase tracking-wider text-white disabled:opacity-60">
+                    {submittingOrder ? 'Sending Order...' : 'Place Order'}
+                  </button>
+                )}
               </div>
             )}
           </aside>
