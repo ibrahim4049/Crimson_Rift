@@ -99,7 +99,6 @@ export default function CrimsonRiftPortal() {
   const [paymentNumbers, setPaymentNumbers] = useState({
     bkash: '01XXXXXXXXX',
     nagad: '01XXXXXXXXX',
-    rocket: '01XXXXXXXXX'
   });
   const [status, setStatus] = useState({ online: true, players: null, maxPlayers: null, version: '1.21.11' });
 
