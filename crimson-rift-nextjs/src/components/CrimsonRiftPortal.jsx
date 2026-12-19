@@ -25,6 +25,7 @@ import {
   Terminal,
   Trash2,
   Trees,
+  User,
   Wallet,
   X
 } from 'lucide-react';
@@ -433,6 +434,14 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         >
           <ReceiptText className="h-4 w-4" />
         </button>
+        <a
+          href="/login"
+          className="rounded-full border border-white/20 bg-white/10 hover:bg-white/20 p-2 text-white/90 transition"
+          aria-label="Player Login"
+          title="Player Login"
+        >
+          <User className="h-4 w-4" />
+        </a>
         <button
           type="button"
           onClick={() => setCartOpen(true)}
@@ -474,6 +483,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         </button>
       ))}
       <button type="button" onClick={() => go('orders')} className="rounded-xl bg-slate-50 px-3 py-2 text-left">Orders</button>
+      <a href="/login" className="rounded-xl bg-slate-50 px-3 py-2 text-left">Login</a>
       <button type="button" onClick={() => { setMobileOpen(false); setCartOpen(true); }} className="rounded-xl bg-slatehead text-white px-3 py-2 text-xs font-extrabold">
         Cart ({cartTotals.qty})
       </button>
