@@ -440,6 +440,66 @@ export async function PATCH(request) {
       return NextResponse.json({ ok: true });
     }
 
+    if (type === 'update') {
+      const updId = Number(id);
+      const version = String(body.version || 'v1.5').trim().slice(0, 20);
+      const tag = String(body.tag || 'Update').trim().slice(0, 24);
+      const color = String(body.color || '#FF1E42').trim().slice(0, 16);
+      const title = String(body.title || '').trim().slice(0, 120);
+      const summary = String(body.summary || '').trim().slice(0, 500);
+      const highlights = String(body.highlights || '')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+      if (!updId || !title || !summary) {
+        return NextResponse.json({ ok: false, error: 'ID, title, and summary are required.' }, { status: 400 });
+      }
+      const rows = await sql`
+        UPDATE updates
+        SET version = ${version}, tag = ${tag}, color = ${color}, title = ${title}, summary = ${summary}, highlights_json = ${JSON.stringify(highlights)}
+        WHERE id = ${updId}
+        RETURNING id
+      `;
+      return rows.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Update not found.' }, { status: 404 });
+    }
+
+    if (type === 'store_item') {
+      const name = String(body.name || '').trim().slice(0, 60);
+      const category = String(body.category || 'extra').trim().slice(0, 24);
+      const priceBdt = Math.max(0, Math.round(Number(body.priceBdt || 0)));
+      const priceUsd = Math.max(0, Math.round(Number(body.priceUsd || 0) * 100) / 100);
+      const badge = String(body.badge || '').trim().slice(0, 24);
+      const description = String(body.description || '').trim().slice(0, 240);
+      if (!id || !name) {
+        return NextResponse.json({ ok: false, error: 'Item ID and name are required.' }, { status: 400 });
+      }
+      const rows = await sql`
+        UPDATE store_items
+        SET name = ${name}, category = ${category}, price_bdt = ${priceBdt}, price_usd = ${priceUsd}, badge = ${badge || null}, description = ${description || null}
+        WHERE id = ${id}
+        RETURNING id
+      `;
+      return rows.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Store item not found.' }, { status: 404 });
+    }
+
+    if (type === 'vote_site') {
+      const vId = Number(id);
+      const name = String(body.name || '').trim().slice(0, 60);
+      const url = String(body.url || '').trim().slice(0, 300);
+      const reward = String(body.reward || '1× Lucky Crate Key').trim().slice(0, 80);
+      if (!vId || !name || !/^https?:\/\//i.test(url)) {
+        return NextResponse.json({ ok: false, error: 'Valid ID, name, and https:// URL are required.' }, { status: 400 });
+      }
+      const rows = await sql`
+        UPDATE vote_sites
+        SET name = ${name}, url = ${url}, reward = ${reward}
+        WHERE id = ${vId}
+        RETURNING id
+      `;
+      return rows.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Vote link not found.' }, { status: 404 });
+    }
+
     return NextResponse.json({ ok: false, error: 'Unknown type.' }, { status: 400 });
   } catch (err) {
     console.error('Admin PATCH error:', err);
