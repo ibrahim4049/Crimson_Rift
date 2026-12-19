@@ -315,8 +315,42 @@ export async function PATCH(request) {
   }
 }
 
-// DELETE /api/admin -> Logout
-export async function DELETE() {
+// DELETE /api/admin -> Delete an order/ticket (if ?type=&id=) OR Logout
+export async function DELETE(request) {
+  const { searchParams } = new URL(request.url);
+  const type = searchParams.get('type');
+  const id = String(searchParams.get('id') || '').trim();
+
+  if (type && id) {
+    if (!verifySession(request)) {
+      return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
+    }
+    const sql = getSql();
+    if (!sql) return NextResponse.json({ ok: false, error: 'DB not configured' }, { status: 500 });
+
+    try {
+      await ensureTables(sql);
+      if (type === 'order') {
+        const deleted = await sql`DELETE FROM orders WHERE id = ${id} RETURNING id`;
+        if (deleted.length === 0) {
+          return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
+        }
+        return NextResponse.json({ ok: true, deletedId: id });
+      }
+      if (type === 'ticket') {
+        const deleted = await sql`DELETE FROM tickets WHERE id = ${id} RETURNING id`;
+        if (deleted.length === 0) {
+          return NextResponse.json({ ok: false, error: 'Ticket not found.' }, { status: 404 });
+        }
+        return NextResponse.json({ ok: true, deletedId: id });
+      }
+      return NextResponse.json({ ok: false, error: 'Unsupported delete type.' }, { status: 400 });
+    } catch (err) {
+      console.error('Admin DELETE error:', err);
+      return NextResponse.json({ ok: false, error: 'Failed to delete item.' }, { status: 500 });
+    }
+  }
+
   const res = NextResponse.json({ ok: true });
   res.cookies.set(COOKIE_NAME, '', { httpOnly: true, path: '/', maxAge: 0 });
   return res;
