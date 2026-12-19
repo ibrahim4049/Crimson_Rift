@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cleanMultiline, cleanText, generateId, sendDiscordEmbed } from '@/lib/catalog';
+import { ensureTables, getSql } from '@/lib/db';
 
 const VALID_CATEGORIES = new Set([
   'Payment & Order',
@@ -12,7 +13,6 @@ const VALID_CATEGORIES = new Set([
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
-
     if (body.website) {
       return NextResponse.json({ ok: true, ticketId: 'TKT-IGNORED', status: 'open' });
     }
@@ -36,6 +36,16 @@ export async function POST(request) {
     }
 
     const ticketId = generateId('TKT');
+
+    const sql = getSql();
+    if (sql) {
+      await ensureTables(sql);
+      await sql`
+        INSERT INTO tickets (id, mc_username, contact, category, order_id, subject, message, status)
+        VALUES (${ticketId}, ${username}, ${contact}, ${category}, ${orderId || null}, ${subject}, ${message}, 'open')
+      `;
+    }
+
     const embed = {
       title: `🎫 New Support Ticket — ${ticketId}`,
       color: 0xff6b35,
@@ -47,7 +57,7 @@ export async function POST(request) {
         { name: 'Subject', value: subject, inline: false },
         { name: 'Message', value: message, inline: false }
       ],
-      footer: { text: 'Crimson Rift Support Portal' },
+      footer: { text: sql ? 'Crimson Rift • Saved to Neon DB' : 'Crimson Rift Support Portal' },
       timestamp: new Date().toISOString()
     };
 
@@ -58,6 +68,7 @@ export async function POST(request) {
       ok: true,
       ticketId,
       status: 'open',
+      savedToDb: Boolean(sql),
       webhookSent
     });
   } catch (err) {
