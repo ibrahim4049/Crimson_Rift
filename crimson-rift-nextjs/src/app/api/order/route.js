@@ -10,11 +10,11 @@ import {
   isValidPhone,
   sendDiscordEmbed
 } from '@/lib/catalog';
+import { ensureTables, getSql } from '@/lib/db';
 
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
-
     if (body.website) {
       return NextResponse.json({ ok: true, orderId: 'CR-IGNORED', status: 'pending_review' });
     }
@@ -47,7 +47,6 @@ export async function POST(request) {
     const lineItems = [];
     let totalBdt = 0;
     let totalUsd = 0;
-
     for (const entry of rawItems) {
       const product = CATALOG_BY_ID[cleanText(entry?.id, 30)];
       const qty = Math.floor(Number(entry?.qty));
@@ -61,6 +60,27 @@ export async function POST(request) {
 
     totalUsd = Math.round(totalUsd * 100) / 100;
     const orderId = generateId('CR');
+
+    const sql = getSql();
+    if (sql) {
+      await ensureTables(sql);
+      await sql`
+        INSERT INTO orders (id, mc_username, payment_method, sender_number, trx_id, currency, total_bdt, total_usd, items_json, status)
+        VALUES (
+          ${orderId},
+          ${username},
+          ${paymentMethod},
+          ${MOBILE_METHODS.has(paymentMethod) ? senderNumber : null},
+          ${MOBILE_METHODS.has(paymentMethod) ? trxId : null},
+          ${currency},
+          ${totalBdt},
+          ${totalUsd},
+          ${JSON.stringify(lineItems.map((i) => ({ id: i.id, name: i.name, qty: i.qty })))},
+          'pending_review'
+        )
+      `;
+    }
+
     const commands = buildCommands(username, lineItems);
     const itemsText = lineItems.map((i) => `• ${i.qty}× ${i.name}`).join('\n');
     const priceLabel = currency === 'BDT' ? `৳${totalBdt} ($${totalUsd.toFixed(2)})` : `$${totalUsd.toFixed(2)} (৳${totalBdt})`;
@@ -79,13 +99,9 @@ export async function POST(request) {
               { name: 'TrxID', value: `\`${trxId}\``, inline: true }
             ]
           : []),
-        {
-          name: 'Ready-to-Run Console Commands',
-          value: `\`\`\`\n${commands.join('\n')}\n\`\`\``,
-          inline: false
-        }
+        { name: 'Ready-to-Run Console Commands', value: `\`\`\`\n${commands.join('\n')}\n\`\`\``, inline: false }
       ],
-      footer: { text: 'Crimson Rift Next.js Store • Verify payment before running commands' },
+      footer: { text: sql ? 'Crimson Rift • Saved to Neon DB' : 'Crimson Rift Store' },
       timestamp: new Date().toISOString()
     };
 
@@ -98,6 +114,7 @@ export async function POST(request) {
       totalUsd,
       currency,
       status: 'pending_review',
+      savedToDb: Boolean(sql),
       webhookSent
     });
   } catch (err) {
