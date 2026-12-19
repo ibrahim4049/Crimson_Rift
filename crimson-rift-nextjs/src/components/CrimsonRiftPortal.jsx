@@ -40,7 +40,7 @@ import {
 } from '@/lib/catalog';
 
 const STORAGE_KEY = 'crimson_rift_next_v1';
-const ACTIVE_PAYMENT_METHODS = PAYMENT_METHODS.filter((m) => m.id !== 'rocket');
+const ACTIVE_PAYMENT_METHODS = PAYMENT_METHODS.filter((m) => m.id !== 'rocket').map((m) => (m.id === 'card' ? { ...m, label: 'Visa / Mastercard' } : m));
 
 // Replace these URLs with your real server listing links
 const VOTE_SITES = [
@@ -747,7 +747,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-300">
                           <span className="rounded-md bg-white/[0.07] px-2 py-1">bKash</span>
                           <span className="rounded-md bg-white/[0.07] px-2 py-1">Nagad</span>
-                          <span className="rounded-md bg-white/[0.07] px-2 py-1">Card</span>
+                          <span className="rounded-md bg-white/[0.07] px-2 py-1">Visa / Mastercard</span>
+                          <span className="rounded-md bg-white/[0.07] px-2 py-1">PayPal</span>
                         </div>
                         <button type="button" onClick={() => go('updates')} className="shrink-0 text-[11px] font-bold text-goldcta hover:text-white transition inline-flex items-center gap-1">
                           <span>v1.4 Notes</span>
@@ -910,7 +911,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         <span className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-400">Accepted Methods</span>
                         <span className="text-[10px] font-bold text-riftemerald bg-riftemerald/10 border border-riftemerald/25 rounded-full px-2.5 py-0.5">BDT &amp; USD</span>
                       </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="grid grid-cols-2 gap-2.5">
                         {ACTIVE_PAYMENT_METHODS.map((m) => (
                           <div key={m.id} className="rounded-2xl bg-white/[0.06] border border-white/10 px-3.5 py-3 flex items-center gap-2.5 hover:bg-white/[0.1] transition">
                             <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: m.color }} />
@@ -1314,7 +1315,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slatehead mb-1">Order ID (optional)</label>
-                    <input value={tkOrderId} onChange={(e) => setTkOrderId(e.target.value)} placeholder="CR-XXXXXX" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
+                    <input value={tkOrderId} onChange={(e) => setTkOrderId(e.target.value)} placeholder="RIFT-XXXX" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
                   </div>
                 </div>
                 <div>
@@ -1450,7 +1451,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 <h4 className="text-[11px] font-black uppercase tracking-[0.2em] text-white mb-4">Payments</h4>
                 <ul className="space-y-2.5 text-sm text-slate-400">
                   <li>bKash &amp; Nagad</li>
-                                    <li>Card / PayPal</li>
+                                    <li>Visa / Mastercard &amp; PayPal</li>
                 </ul>
               </div>
             </div>
@@ -1528,7 +1529,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-slatehead mb-1">Payment Method</label>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {ACTIVE_PAYMENT_METHODS.map((m) => (
                           <button
                             key={m.id}
@@ -1549,6 +1550,29 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         </div>
                         <input value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)} required placeholder="Sender Number (01XXXXXXXXX)" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:border-crimson" />
                         <input value={trxId} onChange={(e) => setTrxId(e.target.value)} required placeholder="Transaction ID (TrxID)" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:border-crimson" />
+                      </div>
+                    )}
+                    {payMethod === 'card' && (
+                      <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-sky-900">Visa / Mastercard</span>
+                          <span className="rounded-full bg-sky-100 border border-sky-300 px-2 py-0.5 text-[10px] font-bold text-sky-800">${cartTotals.usd.toFixed(2)} USD</span>
+                        </div>
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          Safe checkout — we never collect raw card numbers here. Place your order to get your <strong>RIFT-XXXX</strong> code, then share it in Discord <strong>#open-ticket</strong> to receive your secure payment link.
+                        </p>
+                      </div>
+                    )}
+
+                    {payMethod === 'paypal' && (
+                      <div className="rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold text-indigo-900">PayPal</span>
+                          <span className="rounded-full bg-indigo-100 border border-indigo-300 px-2 py-0.5 text-[10px] font-bold text-indigo-800">${cartTotals.usd.toFixed(2)} USD</span>
+                        </div>
+                        <p className="text-xs text-slate-700 leading-relaxed">
+                          Place your order to receive a <strong>RIFT-XXXX</strong> code, then open a ticket in Discord <strong>#open-ticket</strong> with your Order ID &amp; Minecraft username for our PayPal payment details and fast delivery.
+                        </p>
                       </div>
                     )}
                   </form>
