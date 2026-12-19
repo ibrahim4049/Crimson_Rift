@@ -95,6 +95,16 @@ function formatOrderItemsSummary(itemsJson) {
   }
 }
 
+function slugifyId(text) {
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 24) || `item_${Date.now().toString(36)}`
+  );
+}
+
 async function sendOrderStatusDiscord(order) {
   const webhookUrl = process.env.DISCORD_COMPLETED_WEBHOOK_URL || process.env.DISCORD_ORDER_WEBHOOK_URL;
   if (!webhookUrl) return false;
@@ -173,7 +183,7 @@ async function sendOrderStatusDiscord(order) {
   }
 }
 
-// GET /api/admin -> returns live orders, tickets, redeem_claims + stats (requires valid cookie)
+// GET /api/admin -> returns live orders, tickets, claims, users, updates, storeItems, voteSites + stats
 export async function GET(request) {
   if (!verifySession(request)) {
     return NextResponse.json({ ok: false, authenticated: false }, { status: 401 });
@@ -188,10 +198,14 @@ export async function GET(request) {
     await ensureTables(sql);
     const todayKey = getDhakaDateKey();
 
-    const [ordersRaw, tickets, claims] = await Promise.all([
+    const [ordersRaw, tickets, claims, users, updates, storeItems, voteSites] = await Promise.all([
       sql`SELECT id, mc_username, payment_method, sender_number, trx_id, currency, total_bdt, total_usd, items_json, status, created_at FROM orders ORDER BY created_at DESC LIMIT 100`,
       sql`SELECT id, mc_username, contact, category, order_id, subject, message, status, created_at FROM tickets ORDER BY created_at DESC LIMIT 100`,
-      sql`SELECT id, date_key, mc_username, code_used, reward_label, reward_rarity, created_at FROM redeem_claims ORDER BY created_at DESC LIMIT 100`
+      sql`SELECT id, date_key, mc_username, code_used, reward_label, reward_rarity, created_at FROM redeem_claims ORDER BY created_at DESC LIMIT 100`,
+      sql`SELECT id, email, mc_username, created_at FROM users ORDER BY created_at DESC LIMIT 200`,
+      sql`SELECT id, version, tag, color, title, date_label, summary, highlights_json, created_at FROM updates ORDER BY created_at DESC LIMIT 50`,
+      sql`SELECT id, name, category, price_bdt, price_usd, badge, description, created_at FROM store_items ORDER BY created_at DESC LIMIT 50`,
+      sql`SELECT id, name, url, reward, created_at FROM vote_sites ORDER BY id ASC LIMIT 30`
     ]);
 
     const orders = ordersRaw.map((o) => ({
@@ -205,11 +219,12 @@ export async function GET(request) {
         .reduce((sum, o) => sum + Number(o.total_bdt || 0), 0),
       pendingOrders: orders.filter((o) => o.status === 'pending_review').length,
       openTickets: tickets.filter((t) => t.status === 'open').length,
-      claimsToday: claims.filter((c) => c.date_key === todayKey).length
+      claimsToday: claims.filter((c) => c.date_key === todayKey).length,
+      totalUsers: users.length
     };
 
     return NextResponse.json(
-      { ok: true, authenticated: true, stats, orders, tickets, claims },
+      { ok: true, authenticated: true, stats, orders, tickets, claims, users, updates, storeItems, voteSites },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
@@ -218,17 +233,88 @@ export async function GET(request) {
   }
 }
 
-// POST /api/admin -> Login OR generate fresh daily redeem code
+// POST /api/admin -> Login OR generate code OR add CMS content (update, store_item, vote_site)
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
+    const action = String(body.action || '');
 
-    // Generate a fresh random redeem code (requires active admin session)
-    if (body.action === 'new_code') {
+    // Protected admin actions
+    if (['new_code', 'add_update', 'add_store_item', 'add_vote_site'].includes(action)) {
       if (!verifySession(request)) {
         return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
       }
-      return NextResponse.json({ ok: true, ...generateDailyCode() }, { headers: { 'Cache-Control': 'no-store' } });
+
+      if (action === 'new_code') {
+        return NextResponse.json({ ok: true, ...generateDailyCode() }, { headers: { 'Cache-Control': 'no-store' } });
+      }
+
+      const sql = getSql();
+      if (!sql) return NextResponse.json({ ok: false, error: 'DB not configured' }, { status: 500 });
+      await ensureTables(sql);
+
+      if (action === 'add_update') {
+        const version = String(body.version || 'v1.5').trim().slice(0, 20);
+        const tag = String(body.tag || 'Update').trim().slice(0, 24);
+        const color = String(body.color || '#FF1E42').trim().slice(0, 16);
+        const title = String(body.title || '').trim().slice(0, 120);
+        const dateLabel = String(body.dateLabel || new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })).trim().slice(0, 40);
+        const summary = String(body.summary || '').trim().slice(0, 500);
+        const highlights = String(body.highlights || '')
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .slice(0, 8);
+
+        if (!title || !summary) {
+          return NextResponse.json({ ok: false, error: 'Title and summary are required.' }, { status: 400 });
+        }
+
+        const inserted = await sql`
+          INSERT INTO updates (version, tag, color, title, date_label, summary, highlights_json)
+          VALUES (${version}, ${tag}, ${color}, ${title}, ${dateLabel}, ${summary}, ${JSON.stringify(highlights)})
+          RETURNING id, version, tag, color, title, date_label, summary, highlights_json, created_at
+        `;
+        return NextResponse.json({ ok: true, update: inserted[0] });
+      }
+
+      if (action === 'add_store_item') {
+        const name = String(body.name || '').trim().slice(0, 60);
+        const category = String(body.category || 'extra').trim().slice(0, 24);
+        const priceBdt = Math.max(0, Math.round(Number(body.priceBdt || 0)));
+        const priceUsd = Math.max(0, Math.round(Number(body.priceUsd || 0) * 100) / 100);
+        const badge = String(body.badge || '').trim().slice(0, 24);
+        const description = String(body.description || '').trim().slice(0, 240);
+
+        if (!name || priceBdt <= 0) {
+          return NextResponse.json({ ok: false, error: 'Item name and BDT price are required.' }, { status: 400 });
+        }
+
+        const id = `${slugifyId(name)}_${Math.random().toString(36).slice(2, 5)}`;
+        const inserted = await sql`
+          INSERT INTO store_items (id, name, category, price_bdt, price_usd, badge, description)
+          VALUES (${id}, ${name}, ${category}, ${priceBdt}, ${priceUsd}, ${badge || null}, ${description || null})
+          RETURNING id, name, category, price_bdt, price_usd, badge, description, created_at
+        `;
+        return NextResponse.json({ ok: true, item: inserted[0] });
+      }
+
+      if (action === 'add_vote_site') {
+        const name = String(body.name || '').trim().slice(0, 60);
+        const url = String(body.url || '').trim().slice(0, 300);
+        const reward = String(body.reward || '1× Lucky Crate Key').trim().slice(0, 80);
+
+        if (!name || !/^https?:\/\//i.test(url)) {
+          return NextResponse.json({ ok: false, error: 'Valid name and https:// URL are required.' }, { status: 400 });
+        }
+
+        const inserted = await sql`
+          INSERT INTO vote_sites (name, url, reward)
+          VALUES (${name}, ${url}, ${reward})
+          RETURNING id, name, url, reward, created_at
+        `;
+        return NextResponse.json({ ok: true, site: inserted[0] });
+      }
     }
 
     // Login check
@@ -256,11 +342,11 @@ export async function POST(request) {
     return res;
   } catch (err) {
     console.error('Admin POST error:', err);
-    return NextResponse.json({ ok: false, error: 'Login failed.' }, { status: 500 });
+    return NextResponse.json({ ok: false, error: 'Request failed.' }, { status: 500 });
   }
 }
 
-// PATCH /api/admin -> Update order or ticket status in Neon Postgres (+ Discord embed for orders)
+// PATCH /api/admin -> Update order or ticket status (+ Discord embed for orders)
 export async function PATCH(request) {
   if (!verifySession(request)) {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
@@ -315,7 +401,7 @@ export async function PATCH(request) {
   }
 }
 
-// DELETE /api/admin -> Delete an order/ticket (if ?type=&id=) OR Logout
+// DELETE /api/admin -> Delete record (order/ticket/user/update/store_item/vote_site) OR Logout
 export async function DELETE(request) {
   const { searchParams } = new URL(request.url);
   const type = searchParams.get('type');
@@ -331,18 +417,28 @@ export async function DELETE(request) {
     try {
       await ensureTables(sql);
       if (type === 'order') {
-        const deleted = await sql`DELETE FROM orders WHERE id = ${id} RETURNING id`;
-        if (deleted.length === 0) {
-          return NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
-        }
-        return NextResponse.json({ ok: true, deletedId: id });
+        const d = await sql`DELETE FROM orders WHERE id = ${id} RETURNING id`;
+        return d.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Order not found.' }, { status: 404 });
       }
       if (type === 'ticket') {
-        const deleted = await sql`DELETE FROM tickets WHERE id = ${id} RETURNING id`;
-        if (deleted.length === 0) {
-          return NextResponse.json({ ok: false, error: 'Ticket not found.' }, { status: 404 });
-        }
-        return NextResponse.json({ ok: true, deletedId: id });
+        const d = await sql`DELETE FROM tickets WHERE id = ${id} RETURNING id`;
+        return d.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Ticket not found.' }, { status: 404 });
+      }
+      if (type === 'user') {
+        const d = await sql`DELETE FROM users WHERE id = ${Number(id)} RETURNING id`;
+        return d.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'User not found.' }, { status: 404 });
+      }
+      if (type === 'update') {
+        const d = await sql`DELETE FROM updates WHERE id = ${Number(id)} RETURNING id`;
+        return d.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Update not found.' }, { status: 404 });
+      }
+      if (type === 'store_item') {
+        const d = await sql`DELETE FROM store_items WHERE id = ${id} RETURNING id`;
+        return d.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Store item not found.' }, { status: 404 });
+      }
+      if (type === 'vote_site') {
+        const d = await sql`DELETE FROM vote_sites WHERE id = ${Number(id)} RETURNING id`;
+        return d.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Vote site not found.' }, { status: 404 });
       }
       return NextResponse.json({ ok: false, error: 'Unsupported delete type.' }, { status: 400 });
     } catch (err) {
