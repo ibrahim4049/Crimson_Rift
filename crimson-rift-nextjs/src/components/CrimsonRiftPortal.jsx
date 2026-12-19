@@ -1283,8 +1283,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                       Done
                     </button>
                   </div>
-                ) : (
-                  {authChecked && !authUser ? (
+                ) : authChecked && !authUser ? (
                     <div className="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center space-y-3">
                       <div className="text-base font-black text-slatehead">Sign In Required</div>
                       <p className="text-xs text-slate-600 leading-relaxed">Please sign in or create your Crimson Rift player account before claiming today&apos;s redeem reward.</p>
@@ -1328,7 +1327,6 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                       <span>{redeeming ? 'Rolling Reward...' : 'Redeem & Roll Reward'}</span>
                     </button>
                   </form>
-                  )}
                 )}
               </div>
 
