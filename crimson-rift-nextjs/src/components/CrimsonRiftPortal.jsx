@@ -126,6 +126,9 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const [redeeming, setRedeeming] = useState(false);
   const [redeemResult, setRedeemResult] = useState(null);
   const [claimedMap, setClaimedMap] = useState({});
+  const [cmsUpdates, setCmsUpdates] = useState([]);
+  const [cmsVoteSites, setCmsVoteSites] = useState([]);
+  const [cmsStoreItems, setCmsStoreItems] = useState([]);
 
   const showToast = (msg) => {
     setToastMsg(msg);
@@ -150,6 +153,17 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         }
       }
     } catch {}
+
+    fetch('/api/content', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok) {
+          if (Array.isArray(d.updates) && d.updates.length > 0) setCmsUpdates(d.updates);
+          if (Array.isArray(d.voteSites) && d.voteSites.length > 0) setCmsVoteSites(d.voteSites);
+          if (Array.isArray(d.storeItems) && d.storeItems.length > 0) setCmsStoreItems(d.storeItems);
+        }
+      })
+      .catch(() => {});
 
     // Deep-link support for /redeem?code=RIFT-XXXX or legacy /?page=redeem&code=RIFT-XXXX
     try {
@@ -495,7 +509,9 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
   const storeItems = storeCat === 'All' ? ALL_PRODUCTS : ALL_PRODUCTS.filter((p) => p.cat === storeCat);
   const updateTags = ['All', 'Crates', 'BedWars', 'LifeStealZ', 'Market'];
-  const filteredUpdates = updateCat === 'All' ? UPDATES : UPDATES.filter((u) => u.tag === updateCat);
+  const liveUpdates = cmsUpdates.length > 0 ? [...cmsUpdates, ...UPDATES] : UPDATES;
+  const liveVoteSites = cmsVoteSites.length > 0 ? cmsVoteSites : VOTE_SITES;
+  const filteredUpdates = updateCat === 'All' ? liveUpdates : liveUpdates.filter((u) => u.tag === updateCat);
 
   const RankCard = ({ r }) =>
     r.featured ? (
@@ -836,14 +852,14 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   <div className="relative z-10">
                     <div className="flex flex-wrap items-center gap-2.5 mb-5">
                       <span className="rounded-full bg-goldcta text-darkink px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider">Latest</span>
-                      <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[10px] font-mono font-bold text-white">{UPDATES[0].version}</span>
-                      <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white" style={{ background: UPDATES[0].color }}>{UPDATES[0].tag}</span>
-                      <span className="text-xs text-slate-400">{UPDATES[0].date}</span>
+                      <span className="rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[10px] font-mono font-bold text-white">{liveUpdates[0].version}</span>
+                      <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white" style={{ background: liveUpdates[0].color }}>{liveUpdates[0].tag}</span>
+                      <span className="text-xs text-slate-400">{liveUpdates[0].date}</span>
                     </div>
-                    <h3 className="text-2xl sm:text-3xl font-black leading-tight mb-3">{UPDATES[0].title}</h3>
-                    <p className="text-sm text-slate-300 leading-relaxed mb-6">{UPDATES[0].summary}</p>
+                    <h3 className="text-2xl sm:text-3xl font-black leading-tight mb-3">{liveUpdates[0].title}</h3>
+                    <p className="text-sm text-slate-300 leading-relaxed mb-6">{liveUpdates[0].summary}</p>
                     <ul className="space-y-2 text-xs text-slate-300 mb-7">
-                      {UPDATES[0].highlights.map((h) => (
+                      {liveUpdates[0].highlights.map((h) => (
                         <li key={h} className="flex items-start gap-2"><span className="text-goldcta font-black">✦</span><span>{h}</span></li>
                       ))}
                     </ul>
@@ -857,7 +873,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 </article>
 
                 <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 flex flex-col justify-between divide-y divide-slate-100">
-                  {UPDATES.slice(1).map((u) => (
+                  {liveUpdates.slice(1).map((u) => (
                     <button key={u.id} type="button" onClick={() => go('updates')} className="group text-left py-4 first:pt-0 last:pb-0 flex flex-col gap-1.5 transition">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -971,6 +987,40 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 ))}
               </div>
             </section>
+            {cmsStoreItems.length > 0 && (
+              <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
+                <div className="mb-6">
+                  <span className="text-[11px] font-black uppercase tracking-[0.2em] text-crimson">Featured Extras</span>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slatehead mt-1">Custom Store Items</h2>
+                </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {cmsStoreItems.map((item) => (
+                    <div key={item.id} className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-slate-600">{item.category}</span>
+                          {item.badge && <span className="rounded-full bg-crimson/10 text-crimson px-2.5 py-0.5 text-[10px] font-black">{item.badge}</span>}
+                        </div>
+                        <h3 className="text-lg font-black text-slatehead">{item.name}</h3>
+                        {item.description && <p className="text-xs text-slate-500 mt-1 leading-relaxed">{item.description}</p>}
+                      </div>
+                      <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                        <div className="text-xl font-black text-crimson">
+                          {currency === 'BDT' ? `৳${item.priceBdt}` : `$${Number(item.priceUsd || 0).toFixed(2)}`}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => go('support')}
+                          className="rounded-xl bg-[#101017] hover:bg-crimson px-4 py-2 text-xs font-extrabold text-white transition"
+                        >
+                          Order via Ticket
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
         )}
 
@@ -1024,8 +1074,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         )}
 
         {route === 'vote' && (() => {
-          const votedCount = VOTE_SITES.filter((s) => votedToday[s.id]).length;
-          const pct = Math.round((votedCount / VOTE_SITES.length) * 100);
+          const votedCount = liveVoteSites.filter((s) => votedToday[s.id]).length;
+          const pct = Math.round((votedCount / liveVoteSites.length) * 100);
           return (
             <div className="page-enter">
               <section className="hero-modern relative text-white overflow-hidden">
@@ -1071,7 +1121,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   <div className="md:col-span-5">
                     <div className="flex items-center justify-between text-xs font-black mb-2">
                       <span className="text-slatehead">Today&apos;s Progress</span>
-                      <span className="text-crimson">{votedCount} / {VOTE_SITES.length} Voted</span>
+                      <span className="text-crimson">{votedCount} / {liveVoteSites.length} Voted</span>
                     </div>
                     <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
                       <div
@@ -1085,7 +1135,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
                 {/* Vote Site Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  {VOTE_SITES.map((site, idx) => {
+                  {liveVoteSites.map((site, idx) => {
                     const done = Boolean(votedToday[site.id]);
                     return (
                       <article
