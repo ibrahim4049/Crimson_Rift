@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import {
   CATALOG_BY_ID,
@@ -5,18 +6,25 @@ import {
   VALID_PAYMENTS,
   buildCommands,
   cleanText,
-  generateId,
   isValidMcUsername,
   isValidPhone,
   sendDiscordEmbed
 } from '@/lib/catalog';
 import { ensureTables, getSql } from '@/lib/db';
 
+function generateOrderCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(4);
+  let suffix = '';
+  for (let i = 0; i < 4; i++) suffix += chars[bytes[i] % chars.length];
+  return `RIFT-${suffix}`;
+}
+
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => ({}));
     if (body.website) {
-      return NextResponse.json({ ok: true, orderId: 'CR-IGNORED', status: 'pending_review' });
+      return NextResponse.json({ ok: true, orderId: 'RIFT-0000', status: 'pending_review' });
     }
 
     const username = cleanText(body.username, 16);
@@ -59,11 +67,17 @@ export async function POST(request) {
     }
 
     totalUsd = Math.round(totalUsd * 100) / 100;
-    const orderId = generateId('CR');
+    let orderId = generateOrderCode();
 
     const sql = getSql();
     if (sql) {
       await ensureTables(sql);
+      // Guard against rare 4-char code collision in orders table
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const existing = await sql`SELECT id FROM orders WHERE id = ${orderId} LIMIT 1`;
+        if (existing.length === 0) break;
+        orderId = generateOrderCode();
+      }
       await sql`
         INSERT INTO orders (id, mc_username, payment_method, sender_number, trx_id, currency, total_bdt, total_usd, items_json, status)
         VALUES (
