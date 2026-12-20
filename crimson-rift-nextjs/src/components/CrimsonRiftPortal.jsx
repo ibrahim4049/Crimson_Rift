@@ -527,19 +527,19 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   );
 
   const mobileMenu = mobileOpen && (
-    <div className="md:hidden relative z-30 mx-4 mb-3 rounded-2xl bg-white shadow-2xl border border-slate-200 p-3 grid grid-cols-2 gap-2 text-sm font-bold text-slatehead">
+    <div className="md:hidden relative z-30 mx-4 mb-3 rounded-2xl bg-[#10111a] shadow-2xl border border-white/10 p-3 grid grid-cols-2 gap-2 text-sm font-bold text-white">
       {navItems.map((n) => (
-        <button key={n.id} type="button" onClick={() => go(n.id)} className="rounded-xl bg-slate-50 px-3 py-2 text-left">
+        <button key={n.id} type="button" onClick={() => go(n.id)} className="rounded-xl bg-white/[0.04] px-3 py-2 text-left">
           {n.label}
         </button>
       ))}
       <button type="button" onClick={() => go('store')} className="rounded-xl bg-crimson/10 text-crimson px-3 py-2 text-left font-black">Store</button>
-      <button type="button" onClick={() => go('orders')} className="rounded-xl bg-slate-50 px-3 py-2 text-left">Orders</button>
-      <a href={authUser ? '/profile' : '/login'} className="rounded-xl bg-slate-50 px-3 py-2 text-left">{authUser ? `Profile (${authUser.mc_username})` : 'Login'}</a>
+      <button type="button" onClick={() => go('orders')} className="rounded-xl bg-white/[0.04] px-3 py-2 text-left">Orders</button>
+      <a href={authUser ? '/profile' : '/login'} className="rounded-xl bg-white/[0.04] px-3 py-2 text-left">{authUser ? `Profile (${authUser.mc_username})` : 'Login'}</a>
       <button type="button" onClick={() => { setMobileOpen(false); setCartOpen(true); }} className="rounded-xl bg-slatehead text-white px-3 py-2 text-xs font-extrabold">
         Cart ({cartTotals.qty})
       </button>
-      <button type="button" onClick={() => setCurrency((c) => (c === 'BDT' ? 'USD' : 'BDT'))} className="rounded-xl bg-slate-100 text-slatehead px-3 py-2 text-xs font-extrabold">
+      <button type="button" onClick={() => setCurrency((c) => (c === 'BDT' ? 'USD' : 'BDT'))} className="rounded-xl bg-white/[0.08] text-white px-3 py-2 text-xs font-extrabold">
         Switch to {currency === 'BDT' ? 'USD' : 'BDT'}
       </button>
     </div>
@@ -587,7 +587,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
         </button>
       </article>
     ) : (
-      <article className="relative bg-white rounded-3xl border border-slate-200/90 shadow-[0_10px_30px_-18px_rgba(15,15,24,0.16)] p-6 sm:p-7 flex flex-col justify-between transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_42px_-20px_rgba(15,15,24,0.24)] hover:border-slate-300">
+      <article className="relative bg-[#10111a] rounded-3xl border border-white/10 shadow-[0_10px_30px_-18px_rgba(15,15,24,0.16)] p-6 sm:p-7 flex flex-col justify-between transition duration-200 hover:-translate-y-1 hover:shadow-[0_20px_42px_-20px_rgba(15,15,24,0.24)] hover:border-white/15">
         <div>
           <div className="flex items-center justify-between gap-2 mb-5">
             <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider" style={{ background: `${r.color}14`, color: r.color }}>
@@ -595,12 +595,12 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
             </span>
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: r.color }} />
           </div>
-          <h3 className="text-2xl font-black tracking-tight text-slatehead">{r.name}</h3>
-          <div className="flex items-baseline gap-1.5 mt-2 pb-5 border-b border-slate-100">
+          <h3 className="text-2xl font-black tracking-tight text-white">{r.name}</h3>
+          <div className="flex items-baseline gap-1.5 mt-2 pb-5 border-b border-white/10">
             <span className="text-4xl font-black tracking-tight" style={{ color: r.color }}>{formatPrice(r)}</span>
             <span className="text-xs font-semibold text-slate-400">/ {r.billing}</span>
           </div>
-          <ul className="space-y-3 text-xs text-slate-600 mt-5">
+          <ul className="space-y-3 text-xs text-slate-300 mt-5">
             {r.perks.map((p) => (
               <li key={p} className="flex items-start gap-2.5">
                 <span className="mt-0.5 h-4 w-4 rounded-full flex items-center justify-center shrink-0" style={{ background: `${r.color}18`, color: r.color }}>
@@ -612,7 +612,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
           </ul>
         </div>
         {r.isFree ? (
-          <div className="mt-7 w-full rounded-2xl py-3 text-center text-xs font-extrabold uppercase tracking-wider bg-slate-100 text-slate-500 border border-slate-200/70">
+          <div className="mt-7 w-full rounded-2xl py-3 text-center text-xs font-extrabold uppercase tracking-wider bg-white/[0.08] text-slate-400 border border-white/10/70">
             Included on Join
           </div>
         ) : (
@@ -818,34 +818,34 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 </div>
               </div>
 
-              <div className="relative z-10 h-6 bg-[#f6f8f9] rounded-t-[2rem] border-t border-white/10" />
+              <div className="relative z-10 h-6 bg-[#08080c] rounded-t-[2rem] border-t border-white/10" />
             </section>
 
             {/* 3-STEP BAR */}
             <section className="mx-auto max-w-6xl px-4 sm:px-6 -mt-12 relative z-20 mb-16">
-              <div className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_20px_50px_-24px_rgba(15,15,24,0.22)] p-2 sm:p-3 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-100">
+              <div className="bg-[#10111a]/90 backdrop-blur-xl rounded-3xl border border-white/12 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)] p-2 sm:p-3 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/10">
                 <div className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl hover:bg-slate-50/80 transition">
                   <div className="h-11 w-11 rounded-2xl bg-rose-50 border border-rose-100 text-crimson flex items-center justify-center shrink-0 group-hover:scale-105 transition"><Crown className="h-5 w-5" /></div>
                   <div>
                     <div className="text-[10px] font-black uppercase tracking-[0.18em] text-crimson/80">Step 01</div>
-                    <div className="text-sm font-extrabold text-slatehead mt-0.5">Choose Rank or Keys</div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">Lifetime perks &amp; virtual Lucky Crate key packs.</div>
+                    <div className="text-sm font-extrabold text-white mt-0.5">Choose Rank or Keys</div>
+                    <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">Lifetime perks &amp; virtual Lucky Crate key packs.</div>
                   </div>
                 </div>
                 <div className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl hover:bg-slate-50/80 transition">
                   <div className="h-11 w-11 rounded-2xl bg-amber-50 border border-amber-100 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition"><Wallet className="h-5 w-5" /></div>
                   <div>
                     <div className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600/80">Step 02</div>
-                    <div className="text-sm font-extrabold text-slatehead mt-0.5">Send via Local Checkout</div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">bKash, Nagad, Card, or PayPal support.</div>
+                    <div className="text-sm font-extrabold text-white mt-0.5">Send via Local Checkout</div>
+                    <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">bKash, Nagad, Card, or PayPal support.</div>
                   </div>
                 </div>
                 <div className="group flex items-start gap-4 p-4 sm:p-5 rounded-2xl hover:bg-slate-50/80 transition">
                   <div className="h-11 w-11 rounded-2xl bg-emerald-50 border border-emerald-100 text-riftemerald flex items-center justify-center shrink-0 group-hover:scale-105 transition"><ShieldCheck className="h-5 w-5" /></div>
                   <div>
                     <div className="text-[10px] font-black uppercase tracking-[0.18em] text-riftemerald/80">Step 03</div>
-                    <div className="text-sm font-extrabold text-slatehead mt-0.5">Fast Discord Review</div>
-                    <div className="text-xs text-slate-500 mt-0.5 leading-relaxed">Validated server-side via secure Vercel API routes.</div>
+                    <div className="text-sm font-extrabold text-white mt-0.5">Fast Discord Review</div>
+                    <div className="text-xs text-slate-400 mt-0.5 leading-relaxed">Validated server-side via secure Vercel API routes.</div>
                   </div>
                 </div>
               </div>
@@ -859,10 +859,10 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Lifetime Perks</span>
                   </div>
-                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slatehead">Player Ranks</h2>
-                  <p className="text-sm text-slate-500 mt-1.5 max-w-lg">One-time upgrades unlocking mob money boosts, extra homes, convenience perks, and bonus keys.</p>
+                  <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white">Player Ranks</h2>
+                  <p className="text-sm text-slate-400 mt-1.5 max-w-lg">One-time upgrades unlocking mob money boosts, extra homes, convenience perks, and bonus keys.</p>
                 </div>
-                <button type="button" onClick={() => go('store')} className="shrink-0 inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 hover:border-crimson/40 px-4 py-2 text-xs font-extrabold text-slatehead hover:text-crimson shadow-sm transition">
+                <button type="button" onClick={() => go('store')} className="shrink-0 inline-flex items-center gap-2 rounded-full bg-[#10111a] border border-white/10 hover:border-crimson/40 px-4 py-2 text-xs font-extrabold text-white hover:text-crimson shadow-sm transition">
                   <span>View all &amp; crate keys</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
@@ -880,9 +880,9 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     <span className="h-1.5 w-1.5 rounded-full bg-crimson animate-pulse" />
                     <span>Changelog &amp; News</span>
                   </div>
-                  <h2 className="text-3xl font-extrabold text-slatehead">Latest Updates</h2>
+                  <h2 className="text-3xl font-extrabold text-white">Latest Updates</h2>
                 </div>
-                <button type="button" onClick={() => go('updates')} className="inline-flex items-center gap-1.5 text-sm font-bold text-slatehead hover:text-crimson transition">
+                <button type="button" onClick={() => go('updates')} className="inline-flex items-center gap-1.5 text-sm font-bold text-white hover:text-crimson transition">
                   <span>View all updates</span>
                   <span>→</span>
                 </button>
@@ -914,7 +914,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   </div>
                 </article>
 
-                <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 flex flex-col justify-between divide-y divide-slate-100">
+                <div className="lg:col-span-5 bg-[#10111a] rounded-3xl border border-white/10 shadow-sm p-6 sm:p-7 flex flex-col justify-between divide-y divide-white/10">
                   {liveUpdates.slice(1).map((u) => (
                     <button key={u.id} type="button" onClick={() => go('updates')} className="group text-left py-4 first:pt-0 last:pb-0 flex flex-col gap-1.5 transition">
                       <div className="flex items-center justify-between gap-2">
@@ -926,10 +926,10 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         <span className="text-[11px] font-medium text-slate-400">{u.date}</span>
                       </div>
                       <div className="flex items-start justify-between gap-3">
-                        <h4 className="text-sm sm:text-base font-extrabold text-slatehead group-hover:text-crimson transition leading-snug">{u.title}</h4>
+                        <h4 className="text-sm sm:text-base font-extrabold text-white group-hover:text-crimson transition leading-snug">{u.title}</h4>
                         <span className="text-slate-300 group-hover:text-crimson group-hover:translate-x-0.5 transition shrink-0">→</span>
                       </div>
-                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{u.summary}</p>
+                      <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">{u.summary}</p>
                     </button>
                   ))}
                 </div>
@@ -1020,9 +1020,9 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               </div>
 
               {recentBuyers.length > 0 && (
-                <div className="rounded-2xl bg-white border border-slate-200 shadow-sm px-4 py-3.5">
+                <div className="rounded-2xl bg-[#10111a] border border-white/10 shadow-sm px-4 py-3.5">
                   <div className="flex items-center justify-between gap-2 mb-2.5">
-                    <div className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-slatehead">
+                    <div className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-white">
                       <span className="h-2 w-2 rounded-full bg-riftemerald animate-pulse" />
                       <span>Recent Verified Buyers</span>
                     </div>
@@ -1030,14 +1030,14 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   </div>
                   <div className="flex gap-2.5 overflow-x-auto pb-1">
                     {recentBuyers.map((b) => (
-                      <div key={b.id} className="cr-card-hover shrink-0 flex items-center gap-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                      <div key={b.id} className="cr-card-hover shrink-0 flex items-center gap-2.5 rounded-xl bg-white/[0.04] border border-white/10 px-3 py-2">
                         <img
                           src={`https://mc-heads.net/avatar/${encodeURIComponent(b.username)}/32`}
                           alt={b.username}
-                          className="h-8 w-8 rounded-lg bg-slate-200"
+                          className="h-8 w-8 rounded-lg bg-white/10"
                         />
                         <div className="leading-tight">
-                          <div className="text-xs font-black text-slatehead">{b.username}</div>
+                          <div className="text-xs font-black text-white">{b.username}</div>
                           <div className="text-[10px] font-bold text-crimson">{b.item}</div>
                           <div className="text-[9px] font-semibold text-slate-400">{formatTimeAgo(b.createdAt)}</div>
                         </div>
@@ -1054,7 +1054,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                       key={c}
                       type="button"
                       onClick={() => setStoreCat(c)}
-                      className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${storeCat === c ? 'bg-[#101017] text-white' : 'bg-white border border-slate-200 text-slatehead hover:border-crimson/40'}`}
+                      className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${storeCat === c ? 'bg-crimson text-white shadow-lg shadow-crimson/30' : 'bg-[#10111a] border border-white/10 text-white hover:border-crimson/40'}`}
                     >
                       {c}
                     </button>
@@ -1063,7 +1063,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 <button
                   type="button"
                   onClick={() => setCurrency((c) => (c === 'BDT' ? 'USD' : 'BDT'))}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white border border-slate-200 hover:border-crimson/40 px-3.5 py-2 text-xs font-extrabold text-slatehead transition shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#10111a] border border-white/10 hover:border-crimson/40 px-3.5 py-2 text-xs font-extrabold text-white transition shadow-sm"
                   aria-label="Switch currency"
                 >
                   <span className="text-crimson">{currency === 'BDT' ? '৳' : '$'}</span>
@@ -1081,20 +1081,20 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               <section className="mx-auto max-w-6xl px-4 sm:px-6 pb-16">
                 <div className="mb-6">
                   <span className="text-[11px] font-black uppercase tracking-[0.2em] text-crimson">Featured Extras</span>
-                  <h2 className="text-2xl sm:text-3xl font-black text-slatehead mt-1">Custom Store Items</h2>
+                  <h2 className="text-2xl sm:text-3xl font-black text-white mt-1">Custom Store Items</h2>
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {cmsStoreItems.map((item) => (
-                    <div key={item.id} className="cr-card-hover rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+                    <div key={item.id} className="cr-card-hover rounded-3xl bg-[#10111a] border border-white/10 p-6 shadow-sm flex flex-col justify-between gap-4">
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-slate-600">{item.category}</span>
+                          <span className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-slate-300">{item.category}</span>
                           {item.badge && <span className="rounded-full bg-crimson/10 text-crimson px-2.5 py-0.5 text-[10px] font-black">{item.badge}</span>}
                         </div>
-                        <h3 className="text-lg font-black text-slatehead">{item.name}</h3>
-                        {item.description && <p className="text-xs text-slate-500 mt-1 leading-relaxed">{item.description}</p>}
+                        <h3 className="text-lg font-black text-white">{item.name}</h3>
+                        {item.description && <p className="text-xs text-slate-400 mt-1 leading-relaxed">{item.description}</p>}
                       </div>
-                      <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                      <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3">
                         <div className="text-xl font-black text-crimson">
                           {currency === 'BDT' ? `৳${item.priceBdt}` : `$${Number(item.priceUsd || 0).toFixed(2)}`}
                         </div>
@@ -1134,25 +1134,25 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     key={tag}
                     type="button"
                     onClick={() => setUpdateCat(tag)}
-                    className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${updateCat === tag ? 'bg-crimson text-white' : 'bg-white border border-slate-200 text-slatehead hover:border-crimson/40'}`}
+                    className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${updateCat === tag ? 'bg-crimson text-white' : 'bg-[#10111a] border border-white/10 text-white hover:border-crimson/40'}`}
                   >
                     {tag}
                   </button>
                 ))}
               </div>
 
-              <div className="relative border-l-2 border-slate-200 pl-6 sm:pl-8 space-y-8">
+              <div className="relative border-l-2 border-white/10 pl-6 sm:pl-8 space-y-8">
                 {filteredUpdates.map((u) => (
-                  <article key={u.id} className="relative bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-sm">
-                    <span className="absolute -left-[33px] sm:-left-[41px] top-7 h-4 w-4 rounded-full border-4 border-[#f6f8f9]" style={{ background: u.color }} />
+                  <article key={u.id} className="relative bg-[#10111a] rounded-3xl border border-white/10 p-6 sm:p-7 shadow-sm">
+                    <span className="absolute -left-[33px] sm:-left-[41px] top-7 h-4 w-4 rounded-full border-4 border-[#08080c]" style={{ background: u.color }} />
                     <div className="flex flex-wrap items-center gap-2 mb-3">
                       <span className="rounded-full bg-[#101017] text-white font-mono text-[11px] font-bold px-2.5 py-0.5">{u.version}</span>
                       <span className="rounded-full text-white text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5" style={{ background: u.color }}>{u.tag}</span>
                       <span className="text-xs font-medium text-slate-400">{u.date}</span>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-black text-slatehead mb-2">{u.title}</h2>
-                    <p className="text-sm text-slate-600 mb-4 leading-relaxed">{u.summary}</p>
-                    <ul className="space-y-1.5 text-xs text-slate-600">
+                    <h2 className="text-xl sm:text-2xl font-black text-white mb-2">{u.title}</h2>
+                    <p className="text-sm text-slate-300 mb-4 leading-relaxed">{u.summary}</p>
+                    <ul className="space-y-1.5 text-xs text-slate-300">
                       {u.highlights.map((h) => (
                         <li key={h} className="flex items-start gap-2"><span className="font-black" style={{ color: u.color }}>•</span><span>{h}</span></li>
                       ))}
@@ -1187,7 +1187,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
               <section className="mx-auto max-w-5xl px-4 sm:px-6 py-10 space-y-8">
                 {/* Username + Progress Card */}
-                <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <div className="bg-[#10111a] rounded-3xl border border-white/10 shadow-sm p-6 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                   <div className="md:col-span-7">
                     <label className="block text-[11px] font-black uppercase tracking-[0.16em] text-slate-400 mb-2">
                       Your Minecraft Username (for easy copy)
@@ -1197,7 +1197,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                         value={voteUser}
                         onChange={(e) => setVoteUser(e.target.value)}
                         placeholder="e.g. ibrahim4049"
-                        className="flex-1 rounded-2xl border border-slate-300 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-crimson"
+                        className="flex-1 rounded-2xl border border-white/15 px-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-crimson"
                       />
                       <button
                         type="button"
@@ -1211,10 +1211,10 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   </div>
                   <div className="md:col-span-5">
                     <div className="flex items-center justify-between text-xs font-black mb-2">
-                      <span className="text-slatehead">Today&apos;s Progress</span>
+                      <span className="text-white">Today&apos;s Progress</span>
                       <span className="text-crimson">{votedCount} / {liveVoteSites.length} Voted</span>
                     </div>
-                    <div className="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
+                    <div className="h-3 w-full rounded-full bg-white/[0.08] overflow-hidden">
                       <div
                         className="h-full rounded-full transition-all duration-300"
                         style={{ width: `${pct}%`, background: 'linear-gradient(90deg, #ff1e42 0%, #ff6b35 100%)' }}
@@ -1231,8 +1231,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     return (
                       <article
                         key={site.id}
-                        className={`relative bg-white rounded-3xl border p-6 flex flex-col justify-between transition duration-200 hover:-translate-y-1 ${
-                          done ? 'border-emerald-300 shadow-[0_14px_34px_-18px_rgba(16,185,129,0.35)]' : 'border-slate-200 shadow-sm hover:shadow-lg'
+                        className={`relative bg-[#10111a] rounded-3xl border p-6 flex flex-col justify-between transition duration-200 hover:-translate-y-1 ${
+                          done ? 'border-emerald-300 shadow-[0_14px_34px_-18px_rgba(16,185,129,0.35)]' : 'border-white/10 shadow-sm hover:shadow-lg'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-3 mb-5">
@@ -1244,12 +1244,12 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                               {done ? <CheckCircle2 className="h-5 w-5" /> : `0${idx + 1}`}
                             </span>
                             <div>
-                              <h2 className="text-lg font-black text-slatehead">{site.name}</h2>
+                              <h2 className="text-lg font-black text-white">{site.name}</h2>
                               <div className="text-xs text-slate-400 font-medium">{site.cooldown} • {site.reward}</div>
                             </div>
                           </div>
                           {done && (
-                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-riftemerald">
+                            <span className="rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-riftemerald">
                               Done
                             </span>
                           )}
@@ -1321,10 +1321,10 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
             <section className="mx-auto max-w-5xl px-4 sm:px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
               {/* Redeem Form */}
-              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
+              <div className="lg:col-span-7 bg-[#10111a] rounded-3xl border border-white/10 shadow-sm p-6 sm:p-8 space-y-5">
                 <div>
-                  <h2 className="text-xl font-black text-slatehead">Claim Today&apos;s Reward</h2>
-                  <p className="text-xs text-slate-500 mt-1">New code drops every day at 12:00 AM (BST). One claim per player per day.</p>
+                  <h2 className="text-xl font-black text-white">Claim Today&apos;s Reward</h2>
+                  <p className="text-xs text-slate-400 mt-1">New code drops every day at 12:00 AM (BST). One claim per player per day.</p>
                 </div>
 
                 {redeemResult?.ok ? (
@@ -1348,9 +1348,9 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     </button>
                   </div>
                 ) : authChecked && !authUser ? (
-                    <div className="rounded-2xl bg-slate-50 border border-slate-200 p-6 text-center space-y-3">
-                      <div className="text-base font-black text-slatehead">Sign In Required</div>
-                      <p className="text-xs text-slate-600 leading-relaxed">Please sign in or create your Crimson Rift player account before claiming today&apos;s redeem reward.</p>
+                    <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-6 text-center space-y-3">
+                      <div className="text-base font-black text-white">Sign In Required</div>
+                      <p className="text-xs text-slate-300 leading-relaxed">Please sign in or create your Crimson Rift player account before claiming today&apos;s redeem reward.</p>
                       <a href="/login" className="inline-flex items-center justify-center rounded-full hero-btn-primary px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white">
                         Sign In / Sign Up
                       </a>
@@ -1358,28 +1358,28 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   ) : (
                   <form onSubmit={submitRedeem} className="space-y-4">
                     {redeemResult && !redeemResult.ok && (
-                      <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-bold text-crimson">
+                      <div className="rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-200 px-4 py-3 text-xs font-bold text-crimson">
                         {redeemResult.error}
                       </div>
                     )}
                     <div>
-                      <label className="block text-xs font-bold text-slatehead mb-1">Minecraft Username</label>
+                      <label className="block text-xs font-bold text-white mb-1">Minecraft Username</label>
                       <input
                         value={redeemUser}
                         onChange={(e) => setRedeemUser(e.target.value)}
                         required
                         placeholder="e.g. ibrahim4049"
-                        className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm font-semibold focus:outline-none focus:border-crimson"
+                        className="w-full rounded-2xl bg-[#0a0b12] border border-white/15 px-4 py-3 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:border-crimson"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slatehead mb-1">Today&apos;s Redeem Code</label>
+                      <label className="block text-xs font-bold text-white mb-1">Today&apos;s Redeem Code</label>
                       <input
                         value={redeemCode}
                         onChange={(e) => setRedeemCode(e.target.value.toUpperCase())}
                         required
                         placeholder="RIFT-XXXX"
-                        className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm font-mono font-black tracking-widest uppercase focus:outline-none focus:border-crimson"
+                        className="w-full rounded-2xl bg-[#0a0b12] border border-white/15 px-4 py-3 text-sm font-mono font-black tracking-widest uppercase text-white placeholder-slate-500 focus:outline-none focus:border-crimson"
                       />
                     </div>
                     <button
@@ -1395,10 +1395,10 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               </div>
 
               {/* Random Reward Odds Card */}
-              <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 space-y-4">
+              <div className="lg:col-span-5 bg-[#10111a] rounded-3xl border border-white/10 shadow-sm p-6 sm:p-7 space-y-4">
                 <div>
                   <div className="text-[10px] font-black uppercase tracking-[0.18em] text-crimson">Drop Rates</div>
-                  <h3 className="text-lg font-black text-slatehead mt-0.5">Possible Rewards</h3>
+                  <h3 className="text-lg font-black text-white mt-0.5">Possible Rewards</h3>
                 </div>
                 <div className="space-y-2.5 text-xs">
                   {[
@@ -1409,15 +1409,15 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     { label: '3× Lucky Crate Keys', tier: 'Rare', pct: '5%', color: '#ff6b35' },
                     { label: '5× Lucky Crate Keys', tier: 'Epic', pct: '2%', color: '#e11d48' }
                   ].map((r) => (
-                    <div key={r.label} className="rounded-2xl bg-slate-50 border border-slate-100 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div key={r.label} className="rounded-2xl bg-white/[0.04] border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: r.color }} />
                         <div>
-                          <div className="font-extrabold text-slatehead">{r.label}</div>
+                          <div className="font-extrabold text-white">{r.label}</div>
                           <div className="text-[10px] font-semibold text-slate-400">{r.tier}</div>
                         </div>
                       </div>
-                      <span className="font-mono font-black text-slatehead">{r.pct}</span>
+                      <span className="font-mono font-black text-white">{r.pct}</span>
                     </div>
                   ))}
                 </div>
@@ -1444,30 +1444,30 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
             <section className="mx-auto max-w-5xl px-4 sm:px-6 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8">
               {authChecked && !authUser ? (
-                <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-8 shadow-sm text-center space-y-3 flex flex-col items-center justify-center">
-                  <div className="text-xl font-black text-slatehead">Sign In Required</div>
-                  <p className="text-sm text-slate-600 max-w-md">Please sign in or create your Crimson Rift player account before opening a support ticket.</p>
+                <div className="lg:col-span-7 bg-[#10111a] rounded-3xl border border-white/10 p-8 shadow-sm text-center space-y-3 flex flex-col items-center justify-center">
+                  <div className="text-xl font-black text-white">Sign In Required</div>
+                  <p className="text-sm text-slate-300 max-w-md">Please sign in or create your Crimson Rift player account before opening a support ticket.</p>
                   <a href="/login" className="inline-flex items-center justify-center rounded-full hero-btn-primary px-7 py-3 text-xs font-extrabold uppercase tracking-wider text-white">
                     Sign In / Sign Up
                   </a>
                 </div>
               ) : (
-              <form onSubmit={submitTicket} className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm space-y-4">
-                <h2 className="text-xl font-black text-slatehead">Open a New Ticket</h2>
+              <form onSubmit={submitTicket} className="lg:col-span-7 bg-[#10111a] rounded-3xl border border-white/10 p-6 sm:p-8 shadow-sm space-y-4">
+                <h2 className="text-xl font-black text-white">Open a New Ticket</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slatehead mb-1">Minecraft Username</label>
-                    <input value={tkUser} onChange={(e) => setTkUser(e.target.value)} required placeholder="e.g. Steve" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
+                    <label className="block text-xs font-bold text-white mb-1">Minecraft Username</label>
+                    <input value={tkUser} onChange={(e) => setTkUser(e.target.value)} required placeholder="e.g. Steve" className="w-full rounded-xl bg-[#0a0b12] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slatehead mb-1">Discord Tag or Email</label>
-                    <input value={tkContact} onChange={(e) => setTkContact(e.target.value)} required placeholder="e.g. player#1234" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
+                    <label className="block text-xs font-bold text-white mb-1">Discord Tag or Email</label>
+                    <input value={tkContact} onChange={(e) => setTkContact(e.target.value)} required placeholder="e.g. player#1234" className="w-full rounded-xl bg-[#0a0b12] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-slatehead mb-1">Category</label>
-                    <select value={tkCategory} onChange={(e) => setTkCategory(e.target.value)} className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:border-crimson">
+                    <label className="block text-xs font-bold text-white mb-1">Category</label>
+                    <select value={tkCategory} onChange={(e) => setTkCategory(e.target.value)} className="w-full rounded-xl border border-white/15 px-3.5 py-2.5 text-sm bg-[#0a0b12] text-white focus:outline-none focus:border-crimson">
                       <option>Payment &amp; Order</option>
                       <option>Rank / Keys Missing</option>
                       <option>Bug Report</option>
@@ -1476,17 +1476,17 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slatehead mb-1">Order ID (optional)</label>
-                    <input value={tkOrderId} onChange={(e) => setTkOrderId(e.target.value)} placeholder="RIFT-XXXX" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
+                    <label className="block text-xs font-bold text-white mb-1">Order ID (optional)</label>
+                    <input value={tkOrderId} onChange={(e) => setTkOrderId(e.target.value)} placeholder="RIFT-XXXX" className="w-full rounded-xl bg-[#0a0b12] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slatehead mb-1">Subject</label>
-                  <input value={tkSubject} onChange={(e) => setTkSubject(e.target.value)} required placeholder="Brief summary" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
+                  <label className="block text-xs font-bold text-white mb-1">Subject</label>
+                  <input value={tkSubject} onChange={(e) => setTkSubject(e.target.value)} required placeholder="Brief summary" className="w-full rounded-xl bg-[#0a0b12] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slatehead mb-1">Message</label>
-                  <textarea value={tkMessage} onChange={(e) => setTkMessage(e.target.value)} required rows={4} placeholder="Describe what happened..." className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
+                  <label className="block text-xs font-bold text-white mb-1">Message</label>
+                  <textarea value={tkMessage} onChange={(e) => setTkMessage(e.target.value)} required rows={4} placeholder="Describe what happened..." className="w-full rounded-xl bg-[#0a0b12] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
                 </div>
                 <button disabled={submittingTicket} type="submit" className="w-full hero-btn-primary rounded-2xl py-3 text-sm font-extrabold uppercase tracking-wider text-white disabled:opacity-60">
                   {submittingTicket ? 'Submitting...' : 'Submit Ticket'}
@@ -1495,19 +1495,19 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               )}
 
               <div className="lg:col-span-5 space-y-4">
-                <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-                  <h3 className="text-lg font-black text-slatehead mb-3">Your Recent Tickets</h3>
+                <div className="bg-[#10111a] rounded-3xl border border-white/10 p-6 shadow-sm">
+                  <h3 className="text-lg font-black text-white mb-3">Your Recent Tickets</h3>
                   {tickets.length === 0 ? (
                     <p className="text-xs text-slate-400">No tickets submitted from this browser yet.</p>
                   ) : (
                     <div className="space-y-3">
                       {tickets.map((t) => (
-                        <div key={t.id} className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+                        <div key={t.id} className="rounded-2xl bg-white/[0.04] border border-white/10 p-3.5">
                           <div className="flex items-center justify-between text-xs font-black">
                             <span className="font-mono text-crimson">{t.id}</span>
                             <span className="text-[10px] rounded-full bg-emerald-50 text-riftemerald px-2 py-0.5">{t.status}</span>
                           </div>
-                          <div className="text-sm font-bold text-slatehead mt-1">{t.subject}</div>
+                          <div className="text-sm font-bold text-white mt-1">{t.subject}</div>
                           <div className="text-[11px] text-slate-400 mt-0.5">{t.category} • {t.date}</div>
                         </div>
                       ))}
@@ -1533,8 +1533,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
             <section className="mx-auto max-w-4xl px-4 sm:px-6 py-12">
               {orders.length === 0 ? (
-                <div className="bg-white rounded-3xl border border-slate-200 p-10 text-center">
-                  <p className="text-sm text-slate-500 mb-4">No orders yet.</p>
+                <div className="bg-[#10111a] rounded-3xl border border-white/10 p-10 text-center">
+                  <p className="text-sm text-slate-400 mb-4">No orders yet.</p>
                   <button type="button" onClick={() => go('store')} className="hero-btn-primary rounded-full px-6 py-2.5 text-xs font-extrabold uppercase tracking-wider text-white">
                     Browse Store
                   </button>
@@ -1542,17 +1542,17 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               ) : (
                 <div className="space-y-4">
                   {orders.map((o) => (
-                    <div key={o.id} className="bg-white rounded-3xl border border-slate-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                    <div key={o.id} className="bg-[#10111a] rounded-3xl border border-white/10 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-sm font-black text-crimson">{o.id}</span>
                           <span className="rounded-full bg-emerald-50 text-riftemerald text-[10px] font-black px-2.5 py-0.5">{o.status}</span>
                         </div>
-                        <div className="text-sm font-bold text-slatehead mt-1">{o.items.join(', ')}</div>
+                        <div className="text-sm font-bold text-white mt-1">{o.items.join(', ')}</div>
                         <div className="text-xs text-slate-400 mt-0.5">Player: {o.username} • {o.paymentMethod} • {o.date}</div>
                       </div>
                       <div className="text-right">
-                        <div className="text-xl font-black text-slatehead">{o.totalLabel}</div>
+                        <div className="text-xl font-black text-white">{o.totalLabel}</div>
                         <button
                           type="button"
                           onClick={() => { setTkOrderId(o.id); setTkUser(o.username); go('support'); }}
@@ -1589,7 +1589,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-riftemerald" />
                 <span>{serverIp}</span>
-                <Copy className="h-3.5 w-3.5 text-slate-500" />
+                <Copy className="h-3.5 w-3.5 text-slate-400" />
               </button>
             </div>
             <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
@@ -1620,7 +1620,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               </div>
             </div>
           </div>
-          <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
             <span>© {new Date().getFullYear()} Crimson Rift Network. Not affiliated with Mojang AB.</span>
             <span>Powered by Next.js &amp; Vercel</span>
           </div>
@@ -1634,9 +1634,9 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
       {cartOpen && (
         <div className="fixed inset-0 z-[80] flex justify-end">
           <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={() => setCartOpen(false)} />
-          <aside className="relative z-10 w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <h3 className="text-lg font-extrabold text-slatehead flex items-center gap-2">
+          <aside className="relative z-10 w-full max-w-md bg-[#10111a] h-full shadow-2xl flex flex-col">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+              <h3 className="text-lg font-extrabold text-white flex items-center gap-2">
                 <ShoppingCart className="h-5 w-5 text-crimson" />
                 <span>Your Cart</span>
               </h3>
@@ -1647,10 +1647,10 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
 
             <div className="flex-1 overflow-y-auto p-5 space-y-5">
               {lastOrder ? (
-                <div className="rounded-3xl bg-emerald-50 border border-emerald-200 p-6 text-center space-y-3">
+                <div className="rounded-3xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-200 p-6 text-center space-y-3">
                   <div className="text-riftemerald font-black text-lg">Order Submitted!</div>
-                  <div className="font-mono text-xl font-black text-slatehead">{lastOrder.id}</div>
-                  <p className="text-xs text-slate-600">
+                  <div className="font-mono text-xl font-black text-white">{lastOrder.id}</div>
+                  <p className="text-xs text-slate-300">
                     Your order ({lastOrder.totalLabel}) was processed via <strong>/api/order</strong>. Status: {lastOrder.status}.
                   </p>
                   <button
@@ -1670,15 +1670,15 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                       const prod = allProducts.find((p) => p.id === c.id);
                       if (!prod) return null;
                       return (
-                        <div key={c.id} className="rounded-2xl border border-slate-200 p-3.5 flex items-center justify-between gap-3">
+                        <div key={c.id} className="rounded-2xl border border-white/10 p-3.5 flex items-center justify-between gap-3">
                           <div>
-                            <div className="text-sm font-extrabold text-slatehead">{prod.name}</div>
+                            <div className="text-sm font-extrabold text-white">{prod.name}</div>
                             <div className="text-xs font-bold text-crimson">{formatPrice(prod)}</div>
                           </div>
                           <div className="flex items-center gap-1.5">
-                            <button type="button" onClick={() => updateQty(c.id, -1)} className="h-7 w-7 rounded-lg bg-slate-100 font-black text-xs">-</button>
+                            <button type="button" onClick={() => updateQty(c.id, -1)} className="h-7 w-7 rounded-lg bg-white/[0.08] font-black text-xs">-</button>
                             <span className="w-6 text-center text-xs font-black">{c.qty}</span>
-                            <button type="button" onClick={() => updateQty(c.id, 1)} className="h-7 w-7 rounded-lg bg-slate-100 font-black text-xs">+</button>
+                            <button type="button" onClick={() => updateQty(c.id, 1)} className="h-7 w-7 rounded-lg bg-white/[0.08] font-black text-xs">+</button>
                             <button type="button" onClick={() => updateQty(c.id, -99)} className="h-7 w-7 rounded-lg text-slate-400 hover:text-crimson flex items-center justify-center"><Trash2 className="h-3.5 w-3.5" /></button>
                           </div>
                         </div>
@@ -1686,20 +1686,20 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     })}
                   </div>
 
-                  <form id="checkout-form" onSubmit={submitOrder} className="space-y-3 pt-4 border-t border-slate-200">
+                  <form id="checkout-form" onSubmit={submitOrder} className="space-y-3 pt-4 border-t border-white/10">
                     <div>
-                      <label className="block text-xs font-bold text-slatehead mb-1">Minecraft Username</label>
-                      <input value={mcName} onChange={(e) => setMcName(e.target.value)} required placeholder="e.g. ibrahim4049" className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-crimson" />
+                      <label className="block text-xs font-bold text-white mb-1">Minecraft Username</label>
+                      <input value={mcName} onChange={(e) => setMcName(e.target.value)} required placeholder="e.g. ibrahim4049" className="w-full rounded-xl bg-[#0a0b12] border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-slatehead mb-1">Payment Method</label>
+                      <label className="block text-xs font-bold text-white mb-1">Payment Method</label>
                       <div className="grid grid-cols-2 gap-2">
                         {ACTIVE_PAYMENT_METHODS.map((m) => (
                           <button
                             key={m.id}
                             type="button"
                             onClick={() => setPayMethod(m.id)}
-                            className={`rounded-xl py-2 px-2 text-xs font-extrabold border transition ${payMethod === m.id ? 'bg-[#101017] text-white border-[#101017]' : 'bg-white text-slatehead border-slate-200 hover:border-slate-400'}`}
+                            className={`rounded-xl py-2 px-2 text-xs font-extrabold border transition ${payMethod === m.id ? 'bg-crimson text-white border-crimson shadow-md shadow-crimson/30' : 'bg-[#10111a] text-white border-white/10 hover:border-crimson/45'}`}
                           >
                             {m.label}
                           </button>
@@ -1708,16 +1708,16 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                     </div>
 
                     {MOBILE_METHODS.has(payMethod) && (
-                      <div className="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5">
+                      <div className="rounded-2xl bg-rose-500/15 border border-rose-500/35 text-rose-200 p-3.5 space-y-2.5">
                         <div className="text-xs text-slate-700">
                           Send Money to <strong className="font-mono text-crimson">{paymentNumbers[payMethod]}</strong> ({payMethod.toUpperCase()} Personal).
                         </div>
-                        <input value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)} required placeholder="Sender Number (01XXXXXXXXX)" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:border-crimson" />
-                        <input value={trxId} onChange={(e) => setTrxId(e.target.value)} required placeholder="Transaction ID (TrxID)" className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white focus:outline-none focus:border-crimson" />
+                        <input value={senderNumber} onChange={(e) => setSenderNumber(e.target.value)} required placeholder="Sender Number (01XXXXXXXXX)" className="w-full rounded-xl border border-white/15 px-3 py-2 text-xs bg-[#0a0b12] text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
+                        <input value={trxId} onChange={(e) => setTrxId(e.target.value)} required placeholder="Transaction ID (TrxID)" className="w-full rounded-xl border border-white/15 px-3 py-2 text-xs bg-[#0a0b12] text-white placeholder-slate-500 focus:outline-none focus:border-crimson" />
                       </div>
                     )}
                     {payMethod === 'card' && (
-                      <div className="rounded-2xl bg-sky-50 border border-sky-200 p-3.5 space-y-1.5">
+                      <div className="rounded-2xl bg-sky-500/15 border border-sky-500/35 text-sky-200 p-3.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold text-sky-900">Visa / Mastercard</span>
                           <span className="rounded-full bg-sky-100 border border-sky-300 px-2 py-0.5 text-[10px] font-bold text-sky-800">${cartTotals.usd.toFixed(2)} USD</span>
@@ -1745,8 +1745,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
             </div>
 
             {cart.length > 0 && !lastOrder && (
-              <div className="border-t border-slate-200 bg-slate-50 p-5 space-y-3">
-                <div className="flex items-center justify-between text-sm font-black text-slatehead">
+              <div className="border-t border-white/10 bg-white/[0.04] p-5 space-y-3">
+                <div className="flex items-center justify-between text-sm font-black text-white">
                   <span>Total</span>
                   <span className="text-crimson">{currency === 'BDT' ? `৳${cartTotals.bdt}` : `$${cartTotals.usd.toFixed(2)}`}</span>
                 </div>
