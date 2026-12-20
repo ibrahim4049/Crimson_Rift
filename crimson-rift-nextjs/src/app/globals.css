@@ -17,9 +17,12 @@ html {
 }
 
 body {
-  background-color: #f4f5f8;
-  background-image: radial-gradient(circle at 85% 0%, rgba(255, 30, 66, 0.035), transparent 45%);
-  color: #343b46;
+  background-color: #08080c;
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(255, 30, 66, 0.14), transparent 60%),
+    radial-gradient(ellipse 55% 40% at 88% 38%, rgba(255, 107, 53, 0.07), transparent 65%);
+  background-attachment: fixed;
+  color: #d6dae3;
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
@@ -205,8 +208,8 @@ body {
 
 .cr-card-hover:hover {
   transform: translateY(-4px);
-  border-color: rgba(255, 30, 66, 0.32);
-  box-shadow: 0 18px 40px -16px rgba(15, 16, 23, 0.18), 0 0 0 1px rgba(255, 30, 66, 0.08);
+  border-color: rgba(255, 30, 66, 0.45);
+  box-shadow: 0 22px 48px -18px rgba(255, 30, 66, 0.25), 0 0 0 1px rgba(255, 30, 66, 0.16);
 }
 
 @media (prefers-reduced-motion: reduce) {
