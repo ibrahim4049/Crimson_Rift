@@ -705,15 +705,15 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               <img src="/hero-citadel.jpg" alt="Crimson Rift Citadel" className="absolute inset-0 h-full w-full object-cover object-center opacity-[0.28] pointer-events-none scale-[1.03]" />
               <div className="absolute inset-0 bg-gradient-to-b from-[#09090d]/85 via-[#09090d]/55 to-[#09090d]/92 pointer-events-none" />
               <div className="absolute inset-0 hero-grid-pattern pointer-events-none" />
-              <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-crimson/25 blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-ember/20 blur-3xl pointer-events-none" />
+              <div className="cr-orb-drift absolute -top-24 -left-24 h-80 w-80 rounded-full bg-crimson/30 blur-3xl pointer-events-none" />
+              <div className="cr-orb-drift absolute -bottom-24 right-0 h-80 w-80 rounded-full bg-ember/25 blur-3xl pointer-events-none" style={{ animationDelay: "-5s" }} />
 
               {headerBar}
               {mobileMenu}
 
               <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 pt-10 sm:pt-14 pb-20 sm:pb-24">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-                  <div className="lg:col-span-7 text-left">
+                  <div className="lg:col-span-7 text-left cr-fade-up">
                     <div className="inline-flex items-center gap-2.5 rounded-full bg-white/[0.07] border border-white/15 backdrop-blur-md px-3.5 py-1.5 text-[11px] font-bold tracking-[0.14em] uppercase text-slate-200 mb-6">
                       <span className="relative flex h-2 w-2">
                         <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${status.online ? 'bg-riftemerald' : 'bg-amber-400'}`} />
@@ -765,8 +765,8 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   </div>
 
                   {/* Quick Network Hub Card (No floating logo) */}
-                  <div className="lg:col-span-5">
-                    <div className="hero-glass rounded-3xl p-5 sm:p-6">
+                  <div className="lg:col-span-5 cr-fade-up cr-delay-2">
+                    <div className="hero-glass cr-float-slow rounded-3xl p-5 sm:p-6">
                       <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
                         <div>
                           <div className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Quick Network Hub</div>
@@ -997,9 +997,9 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
               </div>
             </section>
 
-            <section className="mx-auto max-w-6xl px-4 sm:px-6 py-10 space-y-10">
+            <section className="mx-auto max-w-6xl px-4 sm:px-6 py-8 sm:py-12 space-y-8 sm:space-y-10">
               <div className="rounded-3xl bg-gradient-to-r from-[#101017] to-[#be123c] text-white p-6 sm:p-8 flex flex-col sm:flex-row items-center gap-6 shadow-xl">
-                <img src="/crate-chest.jpg" alt="Lucky Mystery Crate" className="w-28 h-28 rounded-2xl object-cover shadow-lg shrink-0 border border-white/20" />
+                <img src="/crate-chest.jpg" alt="Lucky Mystery Crate" className="cr-float-slow w-28 h-28 rounded-2xl object-cover shadow-2xl shrink-0 border border-white/25" />
                 <div className="flex-1 text-center sm:text-left">
                   <span className="inline-block rounded-full bg-goldcta text-darkink px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider mb-2">Virtual Keys</span>
                   <h2 className="text-2xl font-black">Lucky Mystery Crate Keys</h2>
@@ -1030,7 +1030,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   </div>
                   <div className="flex gap-2.5 overflow-x-auto pb-1">
                     {recentBuyers.map((b) => (
-                      <div key={b.id} className="shrink-0 flex items-center gap-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
+                      <div key={b.id} className="cr-card-hover shrink-0 flex items-center gap-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-2">
                         <img
                           src={`https://mc-heads.net/avatar/${encodeURIComponent(b.username)}/32`}
                           alt={b.username}
@@ -1085,7 +1085,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {cmsStoreItems.map((item) => (
-                    <div key={item.id} className="rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+                    <div key={item.id} className="cr-card-hover rounded-3xl bg-white border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-slate-600">{item.category}</span>
