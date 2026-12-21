@@ -1,5 +1,5 @@
 import AdminDashboard from '@/components/AdminDashboard';
-import MotdAdminCard from "@/components/MotdAdminCard";
+import MotdAdminCard from '@/components/MotdAdminCard';
 
 export const metadata = {
   title: 'Admin Dashboard — Crimson Rift',
@@ -7,5 +7,12 @@ export const metadata = {
 };
 
 export default function AdminPage() {
-  return <AdminDashboard />;
+  return (
+    <>
+      <AdminDashboard />
+      <div style={{ display: 'flex', justifyContent: 'center', padding: '0 16px 40px' }}>
+        <MotdAdminCard />
+      </div>
+    </>
+  );
 }
