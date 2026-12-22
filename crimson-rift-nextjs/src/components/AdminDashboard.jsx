@@ -64,8 +64,21 @@ export default function AdminDashboard() {
     showToast(msg);
   };
 
-  const loadDashboard = async () => {
-    setLoadingData(true);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [lastSyncedAt, setLastSyncedAt] = useState('');
+
+  const broadcastSync = (type) => {
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('crimson_rift_sync');
+        bc.postMessage({ type, at: Date.now() });
+        bc.close();
+      }
+    } catch {}
+  };
+
+  const loadDashboard = async (silent = false) => {
+    if (!silent) setLoadingData(true);
     try {
       const res = await fetch('/api/admin', { cache: 'no-store' });
       if (res.status === 401) {
@@ -83,18 +96,38 @@ export default function AdminDashboard() {
         setUpdates(data.updates || []);
         setStoreItems(data.storeItems || []);
         setVoteSites(data.voteSites || []);
+        setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       }
     } catch {
-      showToast('Failed to load dashboard');
+      if (!silent) showToast('Failed to load dashboard');
     } finally {
-      setLoadingData(false);
+      if (!silent) setLoadingData(false);
       setChecking(false);
     }
   };
 
   useEffect(() => {
-    loadDashboard();
+    loadDashboard(false);
   }, []);
+
+  useEffect(() => {
+    if (!authed || !autoRefresh) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadDashboard(true);
+      }
+    }, 10000);
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') loadDashboard(true);
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [authed, autoRefresh]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -136,7 +169,8 @@ export default function AdminDashboard() {
       const data = await res.json();
       if (data.ok) {
         showToast(`Updated ${id} → ${status}`);
-        loadDashboard();
+        loadDashboard(true);
+        broadcastSync('CONTENT_UPDATED');
       } else {
         showToast(data.error || 'Update failed');
       }
@@ -154,7 +188,8 @@ export default function AdminDashboard() {
       const data = await res.json();
       if (data.ok) {
         showToast(`Deleted ${label}`);
-        loadDashboard();
+        loadDashboard(true);
+        broadcastSync('CONTENT_UPDATED');
       } else {
         showToast(data.error || 'Delete failed');
       }
@@ -200,7 +235,8 @@ export default function AdminDashboard() {
         setEditingUpdateId(null);
         setUpdForm({ version: 'v1.5', tag: 'Update', color: '#FF1E42', title: '', summary: '', highlights: '' });
         showToast(editingUpdateId ? 'Update saved!' : 'Update published!');
-        loadDashboard();
+        loadDashboard(true);
+        broadcastSync('CONTENT_UPDATED');
       } else {
         showToast(data.error || 'Failed to add update');
       }
@@ -229,7 +265,8 @@ export default function AdminDashboard() {
         setEditingItemId(null);
         setItemForm({ name: '', category: 'extra', priceBdt: '', priceUsd: '', badge: '', description: '' });
         showToast(editingItemId ? 'Store item saved!' : 'Store item added!');
-        loadDashboard();
+        loadDashboard(true);
+        broadcastSync('CONTENT_UPDATED');
       } else {
         showToast(data.error || 'Failed to add item');
       }
@@ -258,7 +295,8 @@ export default function AdminDashboard() {
         setEditingVoteId(null);
         setVoteForm({ name: '', url: '', reward: '1× Lucky Crate Key' });
         showToast(editingVoteId ? 'Vote link saved!' : 'Vote link added!');
-        loadDashboard();
+        loadDashboard(true);
+        broadcastSync('CONTENT_UPDATED');
       } else {
         showToast(data.error || 'Failed to add vote link');
       }
@@ -375,9 +413,22 @@ export default function AdminDashboard() {
             </button>
             <button
               type="button"
-              onClick={loadDashboard}
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold border transition inline-flex items-center gap-1.5 ${
+                autoRefresh
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                  : 'bg-white/5 border-white/15 text-slate-400 hover:text-white'
+              }`}
+              title={lastSyncedAt ? `Last synced: ${lastSyncedAt}` : 'Toggle live auto-refresh'}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${autoRefresh ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+              <span>{autoRefresh ? 'LIVE 10s' : 'PAUSED'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => loadDashboard(false)}
               className="rounded-full bg-white/10 hover:bg-white/20 p-2 text-white transition"
-              title="Refresh"
+              title={lastSyncedAt ? `Refresh (Last: ${lastSyncedAt})` : 'Refresh'}
             >
               <RefreshCw className={`h-4 w-4 ${loadingData ? 'animate-spin' : ''}`} />
             </button>
