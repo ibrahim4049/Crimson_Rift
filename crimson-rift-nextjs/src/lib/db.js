@@ -125,5 +125,13 @@ export async function ensureTables(sql) {
     )
   `;
 
+  await sql`
+    CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+
   tablesReady = true;
 }
