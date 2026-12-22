@@ -15,19 +15,23 @@ export async function GET() {
   const sql = getSql();
   if (!sql) {
     return NextResponse.json(
-      { ok: true, updates: [], storeItems: [], voteSites: [], recentBuyers: [] },
+      { ok: true, updates: [], storeItems: [], voteSites: [], recentBuyers: [], settings: { winterParticles: true } },
       { headers: NO_CACHE_HEADERS }
     );
   }
 
   try {
     await ensureTables(sql);
-    const [updatesRaw, storeItemsRaw, voteSitesRaw, buyersRaw] = await Promise.all([
+    const [updatesRaw, storeItemsRaw, voteSitesRaw, buyersRaw, settingsRaw] = await Promise.all([
       sql`SELECT id, version, tag, color, title, date_label, summary, highlights_json, created_at FROM updates ORDER BY created_at DESC LIMIT 50`,
       sql`SELECT id, name, category, price_bdt, price_usd, badge, description, created_at FROM store_items ORDER BY created_at DESC LIMIT 50`,
       sql`SELECT id, name, url, reward, created_at FROM vote_sites ORDER BY id ASC LIMIT 20`,
-      sql`SELECT id, mc_username, items_json, status, created_at FROM orders WHERE status IN ('verified', 'delivered') ORDER BY created_at DESC LIMIT 5`
+      sql`SELECT id, mc_username, items_json, status, created_at FROM orders WHERE status IN ('verified', 'delivered') ORDER BY created_at DESC LIMIT 5`,
+      sql`SELECT key, value FROM site_settings`
     ]);
+
+    const settingsMap = new Map(settingsRaw.map((r) => [r.key, r.value]));
+    const winterParticles = settingsMap.has('winter_particles') ? settingsMap.get('winter_particles') === 'true' : true;
 
     const updates = updatesRaw.map((u) => {
       let highlights = [];
@@ -87,13 +91,13 @@ export async function GET() {
     });
 
     return NextResponse.json(
-      { ok: true, updates, storeItems, voteSites, recentBuyers },
+      { ok: true, updates, storeItems, voteSites, recentBuyers, settings: { winterParticles } },
       { headers: NO_CACHE_HEADERS }
     );
   } catch (err) {
     console.error('Content GET error:', err);
     return NextResponse.json(
-      { ok: false, updates: [], storeItems: [], voteSites: [], recentBuyers: [] },
+      { ok: false, updates: [], storeItems: [], voteSites: [], recentBuyers: [], settings: { winterParticles: true } },
       { status: 500, headers: NO_CACHE_HEADERS }
     );
   }
