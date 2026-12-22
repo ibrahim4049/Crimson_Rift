@@ -152,8 +152,18 @@ export default function PlayerAuthPage() {
     setTimeout(() => setToast((c) => (c === msg ? '' : c)), 2500);
   };
 
-  const loadSession = useCallback(async () => {
-    setLoading(true);
+  const broadcastAuthSync = () => {
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const bc = new BroadcastChannel('crimson_rift_sync');
+        bc.postMessage({ type: 'AUTH_UPDATED', at: Date.now() });
+        bc.close();
+      }
+    } catch {}
+  };
+
+  const loadSession = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const res = await fetch('/api/auth', { cache: 'no-store' });
       const data = await res.json();
@@ -162,11 +172,13 @@ export default function PlayerAuthPage() {
         setOrders(Array.isArray(data.orders) ? data.orders : []);
         setClaims(Array.isArray(data.claims) ? data.claims : []);
         setTickets(Array.isArray(data.tickets) ? data.tickets : []);
-        setAvatarSkin(data.user.avatar_skin || data.user.mc_username);
-        setCustomSkinInput(data.user.avatar_skin || data.user.mc_username);
-        setBio(data.user.bio || '');
-        setDiscordTag(data.user.discord_tag || '');
-        setBannerTheme(BANNER_THEMES[data.user.banner_theme] ? data.user.banner_theme : 'crimson');
+        if (!silent) {
+          setAvatarSkin(data.user.avatar_skin || data.user.mc_username);
+          setCustomSkinInput(data.user.avatar_skin || data.user.mc_username);
+          setBio(data.user.bio || '');
+          setDiscordTag(data.user.discord_tag || '');
+          setBannerTheme(BANNER_THEMES[data.user.banner_theme] ? data.user.banner_theme : 'crimson');
+        }
         if (pathname === '/login') {
           router.replace('/profile');
         }
@@ -180,18 +192,36 @@ export default function PlayerAuthPage() {
         }
       }
     } catch {
-      setUser(null);
-      if (pathname === '/profile') {
+      if (!silent) setUser(null);
+      if (!silent && pathname === '/profile') {
         router.replace('/login');
       }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [pathname, router]);
 
   useEffect(() => {
-    loadSession();
+    loadSession(false);
   }, [loadSession]);
+
+  // Real-time profile sync (orders, redeems, tickets & status updates every 12s)
+  useEffect(() => {
+    if (!user) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') loadSession(true);
+    }, 12000);
+    const onFocus = () => {
+      if (document.visibilityState === 'visible') loadSession(true);
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [user, loadSession]);
 
   const rank = useMemo(() => detectRank(orders), [orders]);
   const totalSpentBdt = useMemo(
@@ -250,6 +280,7 @@ export default function PlayerAuthPage() {
       if (res.ok && data?.ok && data.user) {
         setUser(data.user);
         showToast('Profile saved!');
+        broadcastAuthSync();
       } else {
         showToast(data?.error || 'Could not save profile');
       }
@@ -262,6 +293,7 @@ export default function PlayerAuthPage() {
 
   const handleLogout = async () => {
     await fetch('/api/auth', { method: 'DELETE' });
+    broadcastAuthSync();
     setUser(null);
     setOrders([]);
     setClaims([]);
