@@ -130,6 +130,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const [cmsVoteSites, setCmsVoteSites] = useState([]);
   const [cmsStoreItems, setCmsStoreItems] = useState([]);
   const [cmsLoaded, setCmsLoaded] = useState(false);
+  const [winterParticles, setWinterParticles] = useState(true);
   const [recentBuyers, setRecentBuyers] = useState([]);
   const [crateModalOpen, setCrateModalOpen] = useState(false);
   const [authUser, setAuthUser] = useState(null);
@@ -185,6 +186,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
             if (Array.isArray(d.voteSites)) setCmsVoteSites(d.voteSites);
             if (Array.isArray(d.storeItems)) setCmsStoreItems(d.storeItems);
             if (Array.isArray(d.recentBuyers)) setRecentBuyers(d.recentBuyers);
+            if (d.settings && typeof d.settings.winterParticles === 'boolean') setWinterParticles(d.settings.winterParticles);
             setCmsLoaded(true);
           }
         })
@@ -299,6 +301,46 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
       try { bc?.close(); } catch {}
     };
   }, []);
+
+  const snowFlakes = useMemo(
+    () =>
+      Array.from({ length: 28 }, (_, i) => ({
+        id: i,
+        left: `${((i * 37) % 100)}%`,
+        size: `${2.5 + ((i * 7) % 5)}px`,
+        duration: `${8 + ((i * 11) % 10)}s`,
+        delay: `${-((i * 3) % 14)}s`,
+        drift: `${(i % 2 === 0 ? 1 : -1) * (18 + ((i * 13) % 40))}px`,
+        opacity: 0.35 + ((i * 9) % 55) / 100
+      })),
+    []
+  );
+
+  // Scroll-reveal animation for page sections
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const els = Array.from(document.querySelectorAll('main section'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+    );
+    els.forEach((el, idx) => {
+      if (idx === 0) {
+        el.classList.add('is-visible');
+      } else {
+        el.classList.add('cr-reveal');
+        io.observe(el);
+      }
+    });
+    return () => io.disconnect();
+  }, [route]);
 
   useEffect(() => {
     try {
@@ -716,6 +758,25 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Toast */}
+      {winterParticles && (
+        <div className="fixed inset-0 z-20 pointer-events-none overflow-hidden" aria-hidden="true">
+          {snowFlakes.map((f) => (
+            <span
+              key={f.id}
+              className="cr-snowflake"
+              style={{
+                left: f.left,
+                width: f.size,
+                height: f.size,
+                opacity: f.opacity,
+                animationDuration: f.duration,
+                animationDelay: f.delay,
+                ['--snow-drift']: f.drift
+              }}
+            />
+          ))}
+        </div>
+      )}
       {toastMsg && (
         <div className="fixed bottom-5 right-5 z-[90] flex items-center gap-2 rounded-2xl bg-[#101017] px-4 py-3 text-sm font-semibold text-white shadow-2xl border border-goldcta/60">
           <span className="text-goldcta">✦</span>
