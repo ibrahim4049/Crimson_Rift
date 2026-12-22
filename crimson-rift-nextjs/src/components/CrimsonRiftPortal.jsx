@@ -129,6 +129,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
   const [cmsUpdates, setCmsUpdates] = useState([]);
   const [cmsVoteSites, setCmsVoteSites] = useState([]);
   const [cmsStoreItems, setCmsStoreItems] = useState([]);
+  const [cmsLoaded, setCmsLoaded] = useState(false);
   const [recentBuyers, setRecentBuyers] = useState([]);
   const [crateModalOpen, setCrateModalOpen] = useState(false);
   const [authUser, setAuthUser] = useState(null);
@@ -176,7 +177,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
     };
 
     const syncContent = () => {
-      fetch('/api/content', { cache: 'no-store' })
+      fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store' })
         .then((r) => r.json())
         .then((d) => {
           if (d?.ok) {
@@ -184,6 +185,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
             if (Array.isArray(d.voteSites)) setCmsVoteSites(d.voteSites);
             if (Array.isArray(d.storeItems)) setCmsStoreItems(d.storeItems);
             if (Array.isArray(d.recentBuyers)) setRecentBuyers(d.recentBuyers);
+            setCmsLoaded(true);
           }
         })
         .catch(() => {});
@@ -612,10 +614,26 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
     </div>
   );
 
-  const storeItems = storeCat === 'All' ? ALL_PRODUCTS : ALL_PRODUCTS.filter((p) => p.cat === storeCat);
+  const syncedBuiltInProducts = useMemo(() => {
+    if (!cmsLoaded || cmsStoreItems.length === 0) return ALL_PRODUCTS;
+    const byId = new Map(cmsStoreItems.map((s) => [s.id, s]));
+    return ALL_PRODUCTS.map((p) => {
+      const override = byId.get(p.id);
+      if (!override) return p;
+      return {
+        ...p,
+        name: override.name || p.name,
+        priceBdt: Number(override.priceBdt ?? p.priceBdt),
+        priceUsd: Number(override.priceUsd ?? p.priceUsd),
+        badge: override.badge || p.badge,
+        desc: override.description || p.desc
+      };
+    });
+  }, [cmsLoaded, cmsStoreItems]);
+  const storeItems = storeCat === 'All' ? syncedBuiltInProducts : syncedBuiltInProducts.filter((p) => p.cat === storeCat);
   const updateTags = ['All', 'Crates', 'BedWars', 'LifeStealZ', 'Market'];
-  const liveUpdates = cmsUpdates.length > 0 ? cmsUpdates : UPDATES;
-  const liveVoteSites = cmsVoteSites.length > 0 ? cmsVoteSites : VOTE_SITES;
+  const liveUpdates = cmsLoaded ? cmsUpdates : UPDATES;
+  const liveVoteSites = cmsLoaded ? cmsVoteSites : VOTE_SITES;
   const filteredUpdates = updateCat === 'All' ? liveUpdates : liveUpdates.filter((u) => u.tag === updateCat);
 
   const RankCard = ({ r }) =>
@@ -955,6 +973,11 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                 </button>
               </div>
 
+              {liveUpdates.length === 0 ? (
+                <div className="rounded-3xl bg-[#10111a] border border-white/10 p-8 text-center text-sm text-slate-400">
+                  No updates published yet.
+                </div>
+              ) : (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
                 <article className="lg:col-span-7 relative overflow-hidden rounded-3xl bg-[#12121A] text-white p-7 sm:p-9 flex flex-col justify-between shadow-xl">
                   <div className="pointer-events-none absolute -top-20 -right-16 h-60 w-60 rounded-full bg-crimson/25 blur-3xl" />
@@ -1001,6 +1024,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                   ))}
                 </div>
               </div>
+              )}
             </section>
 
             {/* DARK BENTO CTA + PAYMENTS */}
