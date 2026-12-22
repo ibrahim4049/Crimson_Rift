@@ -158,30 +158,39 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
       }
     } catch {}
 
-    fetch('/api/auth', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.authenticated && d.user) {
-          setAuthUser(d.user);
-          setMcName(d.user.mc_username);
-          setRedeemUser(d.user.mc_username);
-          setTkUser(d.user.mc_username);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setAuthChecked(true));
+    const syncAuth = () => {
+      fetch('/api/auth', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.authenticated && d.user) {
+            setAuthUser(d.user);
+            setMcName((curr) => curr || d.user.mc_username);
+            setRedeemUser((curr) => curr || d.user.mc_username);
+            setTkUser((curr) => curr || d.user.mc_username);
+          } else {
+            setAuthUser(null);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setAuthChecked(true));
+    };
 
-    fetch('/api/content', { cache: 'no-store' })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.ok) {
-          if (Array.isArray(d.updates) && d.updates.length > 0) setCmsUpdates(d.updates);
-          if (Array.isArray(d.voteSites) && d.voteSites.length > 0) setCmsVoteSites(d.voteSites);
-          if (Array.isArray(d.storeItems) && d.storeItems.length > 0) setCmsStoreItems(d.storeItems);
-          if (Array.isArray(d.recentBuyers)) setRecentBuyers(d.recentBuyers);
-        }
-      })
-      .catch(() => {});
+    const syncContent = () => {
+      fetch('/api/content', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.ok) {
+            if (Array.isArray(d.updates)) setCmsUpdates(d.updates);
+            if (Array.isArray(d.voteSites)) setCmsVoteSites(d.voteSites);
+            if (Array.isArray(d.storeItems)) setCmsStoreItems(d.storeItems);
+            if (Array.isArray(d.recentBuyers)) setRecentBuyers(d.recentBuyers);
+          }
+        })
+        .catch(() => {});
+    };
+
+    syncAuth();
+    syncContent();
 
     // Deep-link support for /redeem?code=RIFT-XXXX or legacy /?page=redeem&code=RIFT-XXXX
     try {
@@ -223,12 +232,70 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
       })
       .catch(() => {});
 
-    fetch('/api/status')
-      .then((r) => r.json())
-      .then((d) => {
-        if (d && typeof d.online === 'boolean') setStatus(d);
-      })
-      .catch(() => {});
+    const syncStatus = () => {
+      fetch('/api/status', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((d) => {
+          if (d && typeof d.online === 'boolean') setStatus(d);
+        })
+        .catch(() => {});
+    };
+    syncStatus();
+
+    // Real-time smart polling (pauses automatically when tab is hidden)
+    const contentTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') syncContent();
+    }, 15000);
+    const statusTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') syncStatus();
+    }, 20000);
+    const authTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') syncAuth();
+    }, 25000);
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        syncContent();
+        syncStatus();
+        syncAuth();
+      }
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+
+    // Cross-tab instant Cart / Orders sync via localStorage event
+    const onStorage = (e) => {
+      if (e.key !== STORAGE_KEY || !e.newValue) return;
+      try {
+        const d = JSON.parse(e.newValue);
+        if (Array.isArray(d.cart)) setCart(d.cart);
+        if (Array.isArray(d.orders)) setOrders(d.orders);
+        if (Array.isArray(d.tickets)) setTickets(d.tickets);
+      } catch {}
+    };
+    window.addEventListener('storage', onStorage);
+
+    // Cross-tab instant sync with /admin & /profile via BroadcastChannel
+    let bc;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel('crimson_rift_sync');
+        bc.onmessage = (ev) => {
+          if (ev?.data?.type === 'CONTENT_UPDATED') syncContent();
+          if (ev?.data?.type === 'AUTH_UPDATED') syncAuth();
+        };
+      }
+    } catch {}
+
+    return () => {
+      clearInterval(contentTimer);
+      clearInterval(statusTimer);
+      clearInterval(authTimer);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      window.removeEventListener('storage', onStorage);
+      try { bc?.close(); } catch {}
+    };
   }, []);
 
   useEffect(() => {
@@ -1026,7 +1093,7 @@ export default function CrimsonRiftPortal({ initialRoute = 'home' }) {
                       <span className="h-2 w-2 rounded-full bg-riftemerald animate-pulse" />
                       <span>Recent Verified Buyers</span>
                     </div>
-                    <span className="text-[10px] font-bold text-slate-400">Live from Neon DB</span>
+                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-riftemerald"><span className="h-1.5 w-1.5 rounded-full bg-riftemerald animate-ping" />Live Sync</span>
                   </div>
                   <div className="flex gap-2.5 overflow-x-auto pb-1">
                     {recentBuyers.map((b) => (
