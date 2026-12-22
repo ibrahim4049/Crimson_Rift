@@ -144,6 +144,10 @@ export default function PlayerAuthPage() {
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
+  const [verifyStep, setVerifyStep] = useState(false);
+  const [verifyEmail, setVerifyEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
 
@@ -235,17 +239,52 @@ export default function PlayerAuthPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInfoMsg('');
     setSubmitting(true);
     try {
-      const payload =
-        mode === 'register'
-          ? { action: 'register', mcUsername, email, password }
-          : { action: 'login', identifier, password };
+      if (mode === 'register' && !verifyStep) {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'send_code', mcUsername, email, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          setError(data?.error || 'Could not send verification code.');
+          return;
+        }
+        setVerifyEmail(data.email || email);
+        setOtpCode('');
+        setVerifyStep(true);
+        setInfoMsg(`6-digit code sent to ${data.email || email}. Check your inbox & spam folder.`);
+        return;
+      }
+
+      if (mode === 'register' && verifyStep) {
+        const res = await fetch('/api/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'verify_code', email: verifyEmail || email, code: otpCode })
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          setError(data?.error || 'Invalid verification code.');
+          return;
+        }
+        setPassword('');
+        setOtpCode('');
+        setVerifyStep(false);
+        broadcastAuthSync();
+        router.replace('/profile');
+        await loadSession();
+        showToast('Email verified! Confirmation sent to your Gmail.');
+        return;
+      }
 
       const res = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ action: 'login', identifier, password })
       });
       const data = await res.json();
       if (!res.ok || !data?.ok) {
@@ -253,8 +292,32 @@ export default function PlayerAuthPage() {
         return;
       }
       setPassword('');
+      broadcastAuthSync();
       router.replace('/profile');
       await loadSession();
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setError('');
+    setInfoMsg('');
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'send_code', mcUsername, email: verifyEmail || email, password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        setError(data?.error || 'Could not resend code.');
+        return;
+      }
+      setInfoMsg(`New 6-digit code sent to ${data.email || verifyEmail || email}.`);
     } catch {
       setError('Network error. Please try again.');
     } finally {
@@ -796,7 +859,7 @@ export default function PlayerAuthPage() {
             <div className="grid grid-cols-2 rounded-2xl bg-black/40 p-1 border border-white/10 mb-6">
               <button
                 type="button"
-                onClick={() => { setMode('login'); setError(''); }}
+                onClick={() => { setMode('login'); setVerifyStep(false); setError(''); setInfoMsg(''); }}
                 className={`rounded-xl py-2 text-xs font-extrabold uppercase tracking-wider transition ${
                   mode === 'login' ? 'bg-[#FF1E42] text-white' : 'text-white/60 hover:text-white'
                 }`}
@@ -805,7 +868,7 @@ export default function PlayerAuthPage() {
               </button>
               <button
                 type="button"
-                onClick={() => { setMode('register'); setError(''); }}
+                onClick={() => { setMode('register'); setVerifyStep(false); setError(''); setInfoMsg(''); }}
                 className={`rounded-xl py-2 text-xs font-extrabold uppercase tracking-wider transition ${
                   mode === 'register' ? 'bg-[#FF1E42] text-white' : 'text-white/60 hover:text-white'
                 }`}
@@ -815,75 +878,123 @@ export default function PlayerAuthPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === 'register' ? (
-                <>
+              {mode === 'register' && verifyStep ? (
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200 leading-relaxed">
+                    We sent a <strong>6-digit verification code</strong> to <strong className="text-white">{verifyEmail || email}</strong>. Enter it below within 10 minutes.
+                  </div>
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
-                      Minecraft Username
+                      6-Digit Verification Code
                     </label>
                     <input
                       type="text"
+                      inputMode="numeric"
                       required
-                      value={mcUsername}
-                      onChange={(e) => setMcUsername(e.target.value)}
-                      placeholder="Steve_123"
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="123456"
+                      className="w-full rounded-xl border border-[#FF1E42]/50 bg-black/50 px-4 py-3 text-center text-2xl font-mono font-black tracking-[0.45em] text-[#FFB800] placeholder-white/20 focus:border-[#FF1E42] focus:outline-none"
                     />
                   </div>
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <button
+                      type="button"
+                      onClick={() => { setVerifyStep(false); setOtpCode(''); setError(''); setInfoMsg(''); }}
+                      className="text-white/60 hover:text-white transition"
+                    >
+                      ← Change Email
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={handleResendCode}
+                      className="text-[#FF6B35] hover:text-[#FFB800] disabled:opacity-50 transition"
+                    >
+                      Resend Code
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {mode === 'register' ? (
+                    <>
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                          Minecraft Username
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={mcUsername}
+                          onChange={(e) => setMcUsername(e.target.value)}
+                          placeholder="Steve_123"
+                          className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                          Email Address (Gmail)
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder="you@gmail.com"
+                          className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                        Email or Minecraft Username
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        placeholder="you@gmail.com or Steve_123"
+                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
                   <div>
                     <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
-                      Email Address
+                      Password
                     </label>
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@example.com"
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
-                    />
+                    <div className="relative">
+                      <input
+                        type={showPass ? 'text' : 'password'}
+                        required
+                        minLength={6}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="••••••••"
+                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
+                        aria-label="Toggle password visibility"
+                      >
+                        {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
                 </>
-              ) : (
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
-                    Email or Minecraft Username
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="you@example.com or Steve_123"
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
-                  />
-                </div>
               )}
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-white/70 mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showPass ? 'text' : 'password'}
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-white/30 focus:border-[#FF1E42] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white"
-                    aria-label="Toggle password visibility"
-                  >
-                    {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+              {infoMsg && (
+                <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-200">
+                  {infoMsg}
                 </div>
-              </div>
+              )}
 
               {error && (
                 <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs font-semibold text-rose-200">
@@ -899,10 +1010,14 @@ export default function PlayerAuthPage() {
                 {submitting
                   ? mode === 'login'
                     ? 'Signing In...'
-                    : 'Creating Account...'
+                    : verifyStep
+                    ? 'Verifying Code...'
+                    : 'Sending Code...'
                   : mode === 'login'
                   ? 'Sign In'
-                  : 'Create Account'}
+                  : verifyStep
+                  ? 'Verify & Create Account'
+                  : 'Send Verification Code'}
               </button>
             </form>
           </div>
