@@ -1,12 +1,22 @@
 import { NextResponse } from 'next/server';
 import { ensureTables, getSql } from '@/lib/db';
 
+// Critical for Next.js 14 App Router on Vercel: prevent static caching!
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
+const NO_CACHE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+  Pragma: 'no-cache',
+  Expires: '0'
+};
+
 export async function GET() {
   const sql = getSql();
   if (!sql) {
     return NextResponse.json(
       { ok: true, updates: [], storeItems: [], voteSites: [], recentBuyers: [] },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { headers: NO_CACHE_HEADERS }
     );
   }
 
@@ -78,13 +88,13 @@ export async function GET() {
 
     return NextResponse.json(
       { ok: true, updates, storeItems, voteSites, recentBuyers },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { headers: NO_CACHE_HEADERS }
     );
   } catch (err) {
     console.error('Content GET error:', err);
     return NextResponse.json(
-      { ok: true, updates: [], storeItems: [], voteSites: [], recentBuyers: [] },
-      { headers: { 'Cache-Control': 'no-store' } }
+      { ok: false, updates: [], storeItems: [], voteSites: [], recentBuyers: [] },
+      { status: 500, headers: NO_CACHE_HEADERS }
     );
   }
 }
