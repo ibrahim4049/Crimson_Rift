@@ -65,7 +65,33 @@ export default function AdminDashboard() {
   };
 
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [winterParticles, setWinterParticles] = useState(true);
+  const [togglingSnow, setTogglingSnow] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState('');
+
+  const toggleWinterParticles = async () => {
+    const nextVal = !winterParticles;
+    setTogglingSnow(true);
+    try {
+      const res = await fetch('/api/admin', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'settings', key: 'winter_particles', value: nextVal })
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setWinterParticles(nextVal);
+        broadcastSync('CONTENT_UPDATED');
+        showToast(nextVal ? 'Winter particles ON' : 'Winter particles OFF');
+      } else {
+        showToast(data?.error || 'Could not update setting');
+      }
+    } catch {
+      showToast('Network error');
+    } finally {
+      setTogglingSnow(false);
+    }
+  };
 
   const broadcastSync = (type) => {
     try {
@@ -96,6 +122,7 @@ export default function AdminDashboard() {
         setUpdates(data.updates || []);
         setStoreItems(data.storeItems || []);
         setVoteSites(data.voteSites || []);
+        if (data.settings && typeof data.settings.winterParticles === 'boolean') setWinterParticles(data.settings.winterParticles);
         setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       }
     } catch {
@@ -410,6 +437,20 @@ export default function AdminDashboard() {
             >
               <KeyRound className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Generate Code</span>
+            </button>
+            <button
+              type="button"
+              disabled={togglingSnow}
+              onClick={toggleWinterParticles}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold border transition inline-flex items-center gap-1.5 disabled:opacity-60 ${
+                winterParticles
+                  ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
+                  : 'bg-white/5 border-white/15 text-slate-400 hover:text-white'
+              }`}
+              title="Toggle falling snow particles on the website"
+            >
+              <span>❄</span>
+              <span className="hidden sm:inline">{winterParticles ? 'Snow ON' : 'Snow OFF'}</span>
             </button>
             <button
               type="button"
