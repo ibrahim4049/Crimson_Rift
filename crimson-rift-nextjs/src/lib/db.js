@@ -21,6 +21,7 @@ export async function ensureTables(sql) {
       bio TEXT,
       discord_tag TEXT,
       banner_theme TEXT NOT NULL DEFAULT 'crimson',
+      email_verified BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
@@ -30,6 +31,19 @@ export async function ensureTables(sql) {
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT`;
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS discord_tag TEXT`;
   await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS banner_theme TEXT NOT NULL DEFAULT 'crimson'`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE`;
+
+  await sql`
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      email TEXT PRIMARY KEY,
+      mc_username TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      expires_at TIMESTAMPTZ NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
 
   await sql`
     CREATE TABLE IF NOT EXISTS orders (
