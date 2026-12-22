@@ -224,3 +224,58 @@ body {
     transform: none !important;
   }
 }
+
+/* Scroll Reveal Animations */
+.cr-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.cr-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Lightweight Winter Snow Particles */
+@keyframes crSnowfall {
+  0% {
+    transform: translate3d(0, -10vh, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  85% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 32px), 108vh, 0) rotate(180deg);
+    opacity: 0;
+  }
+}
+
+.cr-snowflake {
+  position: fixed;
+  top: 0;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(210, 232, 255, 0.55) 70%, transparent 100%);
+  box-shadow: 0 0 8px rgba(215, 235, 255, 0.45);
+  pointer-events: none;
+  animation-name: crSnowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .cr-snowflake {
+    display: none !important;
+  }
+}
