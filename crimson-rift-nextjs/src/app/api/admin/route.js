@@ -3,6 +3,9 @@ import { NextResponse } from 'next/server';
 import { ALL_PRODUCTS, CATALOG_BY_ID, UPDATES, buildCommands } from '@/lib/catalog';
 import { ensureTables, getSql } from '@/lib/db';
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 const COOKIE_NAME = 'cr_admin_session';
 const SESSION_DAYS = 7;
 
@@ -254,6 +257,12 @@ export async function GET(request) {
       sql`SELECT id, name, url, reward, created_at FROM vote_sites ORDER BY id ASC LIMIT 30`
     ]);
 
+    const settingsRows = await sql`SELECT key, value FROM site_settings`;
+    const settingsMap = new Map(settingsRows.map((r) => [r.key, r.value]));
+    const settings = {
+      winterParticles: settingsMap.has('winter_particles') ? settingsMap.get('winter_particles') === 'true' : true
+    };
+
     const orders = ordersRaw.map((o) => ({
       ...o,
       commands: computeOrderCommands(o.mc_username, o.items_json)
@@ -270,7 +279,7 @@ export async function GET(request) {
     };
 
     return NextResponse.json(
-      { ok: true, authenticated: true, stats, orders, tickets, claims, users, updates, storeItems, voteSites },
+      { ok: true, authenticated: true, stats, orders, tickets, claims, users, updates, storeItems, voteSites, settings },
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (err) {
@@ -498,6 +507,20 @@ export async function PATCH(request) {
         RETURNING id
       `;
       return rows.length ? NextResponse.json({ ok: true }) : NextResponse.json({ ok: false, error: 'Vote link not found.' }, { status: 404 });
+    }
+
+    if (type === 'settings') {
+      const key = String(body.key || '').trim();
+      if (key !== 'winter_particles') {
+        return NextResponse.json({ ok: false, error: 'Unsupported setting key.' }, { status: 400 });
+      }
+      const value = body.value === true || body.value === 'true' ? 'true' : 'false';
+      await sql`
+        INSERT INTO site_settings (key, value, updated_at)
+        VALUES (${key}, ${value}, NOW())
+        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+      `;
+      return NextResponse.json({ ok: true, key, value: value === 'true' });
     }
 
     return NextResponse.json({ ok: false, error: 'Unknown type.' }, { status: 400 });
